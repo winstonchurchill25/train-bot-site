@@ -59,56 +59,80 @@ function installTip() {
 }
 
 // ---- sign in ----
-// Sign-in sends an email with a code and a link. The code is what works in the home-screen app,
-// because iOS opens email links in Safari, which keeps its own separate sign-in.
-function signInScreen(message) {
-  const email = h("input", { type: "email", autocomplete: "email", inputmode: "email", placeholder: "you@example.com", required: true,
+// Coaches sign in with email and password. Email links open in Safari, which on iOS keeps a
+// separate sign-in from the home-screen app, so links are only used to confirm an address or
+// reset a password; the coach then signs in inside the app.
+const HERE = () => location.origin + location.pathname;
+
+function signInScreen(message, mode = "signin") {
+  const creating = mode === "create";
+  const email = h("input", { type: "email", autocomplete: "username", inputmode: "email", placeholder: "you@example.com", required: true,
     value: store("tb.email") || "" });
-  const status = h("p", { class: "err" }, message || "");
-  const send = h("button", { class: "primary wide-btn", type: "submit" }, "Email me a sign-in code");
+  const password = h("input", { type: "password", autocomplete: creating ? "new-password" : "current-password", minlength: 8, required: true,
+    placeholder: creating ? "At least 8 characters" : "" });
+  const status = h("p", { class: "err" });
+  const note = h("p", { class: "muted small", style: "margin:0" }, message || "");
+  const go = h("button", { class: "primary wide-btn", type: "submit" }, creating ? "Create account" : "Sign in");
   const form = h("form", { class: "stack", style: "max-width:420px",
     onsubmit: async (e) => {
       e.preventDefault();
       const address = email.value.trim();
-      send.disabled = true; status.textContent = "";
-      const { error } = await db.auth.signInWithOtp({ email: address, options: { emailRedirectTo: location.origin + location.pathname } });
-      send.disabled = false;
-      if (error) { status.textContent = `Couldn't send the email: ${error.message}`; return; }
+      go.disabled = true; status.textContent = "";
       store("tb.email", address);
-      codeScreen(address);
+      if (creating) {
+        const { data, error } = await db.auth.signUp({ email: address, password: password.value, options: { emailRedirectTo: HERE() } });
+        go.disabled = false;
+        if (error) { status.textContent = error.message; return; }
+        if (data.session) return start();
+        return signInScreen(`We've emailed ${address}. Tap the link in that email to confirm it, then come back here and sign in.`);
+      }
+      const { error } = await db.auth.signInWithPassword({ email: address, password: password.value });
+      go.disabled = false;
+      if (error) {
+        status.textContent = /confirm/i.test(error.message)
+          ? "Confirm your email first: tap the link we sent you, then sign in here."
+          : "That email and password don't match.";
+        return;
+      }
+      start();
     } },
-    h("label", {}, "Email", email), send, status);
+    note,
+    h("label", {}, "Email", email),
+    h("label", {}, creating ? "Choose a password" : "Password", password),
+    go, status,
+    h("div", { class: "row" },
+      h("button", { class: "link", type: "button", onclick: () => signInScreen("", creating ? "signin" : "create") },
+        creating ? "I already have an account" : "New coach? Create an account"),
+      creating ? null : h("button", { class: "link", type: "button", onclick: async () => {
+        const address = email.value.trim();
+        if (!address) { status.textContent = "Type your email first."; return; }
+        store("tb.email", address);
+        const { error } = await db.auth.resetPasswordForEmail(address, { redirectTo: HERE() });
+        status.textContent = "";
+        note.textContent = error ? `Couldn't send the email: ${error.message}`
+          : `If ${address} has an account, we've emailed a link to set a new password.`;
+      } }, "Forgot password?")));
   show(topBar(), h("section", { class: "stack" },
-    h("h1", {}, "See how your clients are training"),
-    h("p", { class: "muted", style: "max-width:60ch;margin:0" },
+    h("h1", {}, creating ? "Create your coach account" : "See how your clients are training"),
+    creating ? null : h("p", { class: "muted", style: "max-width:60ch;margin:0" },
       "Clients who connect share their lift weights, sessions and the reasons Train Bot changed each weight. You can suggest a new weight; they decide whether to accept."),
     form, installTip()));
 }
 
-function codeScreen(address) {
-  const code = h("input", { class: "otp", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]*", maxlength: 10, required: true, "aria-label": "Code" });
+function newPasswordScreen() {
+  const password = h("input", { type: "password", autocomplete: "new-password", minlength: 8, required: true, placeholder: "At least 8 characters" });
   const err = h("p", { class: "err" });
-  const go = h("button", { class: "primary wide-btn", type: "submit" }, "Sign in");
   show(topBar(), h("form", { class: "stack", style: "max-width:420px",
     onsubmit: async (e) => {
       e.preventDefault();
-      go.disabled = true; err.textContent = "";
-      const { error } = await db.auth.verifyOtp({ email: address, token: code.value.replace(/\D/g, ""), type: "email" });
-      go.disabled = false;
-      if (error) { err.textContent = "That code didn't work. Check it, or send a new one."; return; }
-      start();
+      const { error } = await db.auth.updateUser({ password: password.value });
+      if (error) { err.textContent = error.message; return; }
+      recovering = false;
+      start(standalone ? "" : "Password saved. If you use TB Coach from your home screen, sign in there with the new password.");
     } },
-    h("h1", {}, "Check your email"),
-    h("p", { class: "muted", style: "margin:0" }, `We sent a code to ${address}. Type it here.`),
-    code, go, err,
-    h("div", { class: "row" },
-      h("button", { class: "link", type: "button", onclick: () => signInScreen() }, "Use a different email"),
-      h("button", { class: "link", type: "button", onclick: async (e) => {
-        e.target.disabled = true;
-        const { error } = await db.auth.signInWithOtp({ email: address });
-        e.target.textContent = error ? "Couldn't send. Try again shortly." : "Sent a new code";
-      } }, "Send a new code"))));
-  code.focus();
+    h("h1", {}, "Set a new password"),
+    h("label", {}, "New password", password),
+    h("button", { class: "primary wide-btn", type: "submit" }, "Save password"), err));
 }
 
 function becomeCoachScreen() {
@@ -294,10 +318,13 @@ async function route() {
   if (m) await clientScreen(m[1]); else await clientsScreen();
 }
 
-async function start() {
+let recovering = false;
+
+async function start(message) {
   if (!db) return show(h("p", { class: "err" }, "This dashboard isn't configured yet."));
+  if (recovering) return newPasswordScreen();
   const { data: { session } } = await db.auth.getSession();
-  if (!session) return signInScreen();
+  if (!session) return signInScreen(message);
   const { data: prof } = await db.from("profiles").select("display_name, is_coach").eq("id", session.user.id).maybeSingle();
   if (!prof?.is_coach) { me = null; return becomeCoachScreen(); }
   me = { id: session.user.id, name: prof.display_name };
@@ -307,5 +334,8 @@ async function start() {
 
 window.addEventListener("hashchange", () => me && route());
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me) route(); });
-if (db) db.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" && !me) start(); });
+if (db) db.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") { recovering = true; newPasswordScreen(); }
+  else if (event === "SIGNED_IN" && !me && !recovering) start();
+});
 start();
