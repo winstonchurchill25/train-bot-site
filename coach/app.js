@@ -31,33 +31,84 @@ function ago(d) {
 
 let me = null; // { id, name }
 
+const REFRESH_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+
 function topBar() {
+  const refresh = h("button", { class: "icon", "aria-label": "Refresh", onclick: () => route() });
+  refresh.innerHTML = REFRESH_ICON; // fixed markup, no user data
   return h("header", { class: "top" },
-    h("a", { href: "#", class: "brand", style: "color:inherit;text-decoration:none" }, "Train Bot ", h("b", {}, "Coach")),
-    me ? h("div", { class: "row" },
-      h("span", { class: "muted small" }, me.name),
-      h("button", { class: "link", onclick: async () => { await db.auth.signOut(); location.hash = ""; start(); } }, "Sign out")) : null);
+    h("a", { href: "#", class: "brand" }, h("img", { src: "apple-touch-icon.png", alt: "" }), "Train Bot ", h("b", {}, "Coach")),
+    me ? h("div", { class: "row", style: "gap:2px" }, refresh,
+      h("button", { class: "link", onclick: async () => { await db.auth.signOut(); me = null; location.hash = ""; start(); } }, "Sign out")) : null);
+}
+
+// On the home screen the page runs as its own app; in a browser it's a tab.
+const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function store(key, value) {
+  try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { return null; }
+}
+
+function installTip() {
+  if (standalone || !isIOS || store("tb.tipDismissed")) return null;
+  const tip = h("div", { class: "tip" },
+    h("img", { src: "apple-touch-icon.png", alt: "" }),
+    h("div", {}, h("b", {}, "Keep it on your phone"), h("div", { class: "muted" }, "Tap Share, then Add to Home Screen. It opens like an app.")),
+    h("button", { class: "link", onclick: () => { store("tb.tipDismissed", "1"); tip.remove(); } }, "Hide"));
+  return tip;
 }
 
 // ---- sign in ----
+// Sign-in sends an email with a code and a link. The code is what works in the home-screen app,
+// because iOS opens email links in Safari, which keeps its own separate sign-in.
 function signInScreen(message) {
-  const email = h("input", { type: "email", autocomplete: "email", placeholder: "you@example.com", required: true });
-  const status = h("p", { class: "muted small" }, message || "");
+  const email = h("input", { type: "email", autocomplete: "email", inputmode: "email", placeholder: "you@example.com", required: true,
+    value: store("tb.email") || "" });
+  const status = h("p", { class: "err" }, message || "");
+  const send = h("button", { class: "primary wide-btn", type: "submit" }, "Email me a sign-in code");
   const form = h("form", { class: "stack", style: "max-width:420px",
     onsubmit: async (e) => {
       e.preventDefault();
-      status.textContent = "Sending…";
-      const { error } = await db.auth.signInWithOtp({ email: email.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-      status.textContent = error ? `Couldn't send the link: ${error.message}` : "Check your email for a sign-in link. It works once, on this device.";
+      const address = email.value.trim();
+      send.disabled = true; status.textContent = "";
+      const { error } = await db.auth.signInWithOtp({ email: address, options: { emailRedirectTo: location.origin + location.pathname } });
+      send.disabled = false;
+      if (error) { status.textContent = `Couldn't send the email: ${error.message}`; return; }
+      store("tb.email", address);
+      codeScreen(address);
     } },
-    h("label", {}, "Email", email),
-    h("button", { class: "primary", type: "submit" }, "Email me a sign-in link"),
-    status);
+    h("label", {}, "Email", email), send, status);
   show(topBar(), h("section", { class: "stack" },
     h("h1", {}, "See how your clients are training"),
-    h("p", { class: "muted", style: "max-width:60ch" },
+    h("p", { class: "muted", style: "max-width:60ch;margin:0" },
       "Clients who connect share their lift weights, sessions and the reasons Train Bot changed each weight. You can suggest a new weight; they decide whether to accept."),
-    form));
+    form, installTip()));
+}
+
+function codeScreen(address) {
+  const code = h("input", { class: "otp", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]*", maxlength: 10, required: true, "aria-label": "Code" });
+  const err = h("p", { class: "err" });
+  const go = h("button", { class: "primary wide-btn", type: "submit" }, "Sign in");
+  show(topBar(), h("form", { class: "stack", style: "max-width:420px",
+    onsubmit: async (e) => {
+      e.preventDefault();
+      go.disabled = true; err.textContent = "";
+      const { error } = await db.auth.verifyOtp({ email: address, token: code.value.replace(/\D/g, ""), type: "email" });
+      go.disabled = false;
+      if (error) { err.textContent = "That code didn't work. Check it, or send a new one."; return; }
+      start();
+    } },
+    h("h1", {}, "Check your email"),
+    h("p", { class: "muted", style: "margin:0" }, `We sent a code to ${address}. Type it here.`),
+    code, go, err,
+    h("div", { class: "row" },
+      h("button", { class: "link", type: "button", onclick: () => signInScreen() }, "Use a different email"),
+      h("button", { class: "link", type: "button", onclick: async (e) => {
+        e.target.disabled = true;
+        const { error } = await db.auth.signInWithOtp({ email: address });
+        e.target.textContent = error ? "Couldn't send. Try again shortly." : "Sent a new code";
+      } }, "Send a new code"))));
+  code.focus();
 }
 
 function becomeCoachScreen() {
@@ -124,7 +175,9 @@ async function clientsScreen() {
       h("div", { class: "eyebrow" }, "Invite code"),
       h("div", { class: "code" }, `${code.slice(0, 4)} ${code.slice(4)}`),
       h("p", { class: "small muted" }, text),
-      h("div", { class: "row" }, h("button", { onclick: (e) => copy(text, e.target) }, "Copy message"))));
+      h("div", { class: "row" },
+        navigator.share ? h("button", { class: "primary", onclick: () => navigator.share({ text }).catch(() => {}) }, "Send to client") : null,
+        h("button", { onclick: (e) => copy(text, e.target) }, "Copy message"))));
   } }, "Invite a client");
 
   const list = clients.length ? h("div", { class: "clients" }, clients.map((c) => {
@@ -138,7 +191,7 @@ async function clientsScreen() {
   })) : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "No clients yet. Create an invite code and send it to someone you coach."));
 
   show(topBar(), h("section", { class: "stack" },
-    h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn), inviteBox, list));
+    h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn), inviteBox, list, installTip()));
 }
 
 async function copy(text, button) {
@@ -224,7 +277,7 @@ async function clientScreen(clientId) {
       s.result ? h("div", { class: "reason" }, s.result) : null))) : null;
 
   show(topBar(), h("section", { class: "stack" },
-    h("a", { href: "#", class: "small" }, "← Clients"),
+    h("a", { href: "#", class: "back" }, "‹ Clients"),
     h("div", {}, h("h1", {}, c.client?.display_name || "Client"),
       h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme, `connected ${ago(c.created_at)}`,
         states.data?.updated_at ? `last update ${ago(states.data.updated_at)}` : null].filter(Boolean).join(" · "))),
@@ -253,5 +306,6 @@ async function start() {
 }
 
 window.addEventListener("hashchange", () => me && route());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me) route(); });
 if (db) db.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" && !me) start(); });
 start();
