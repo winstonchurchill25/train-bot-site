@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Train Bot Coach</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg:#FFFFFF; --surface:#F5F5F4; --ink:#1A1A1A; --ink2:#6B6B6B; --hair:#E7E7E5;
+  --accent:#1F4FE0; --success:#1E7A46; --caution:#B25E00; --r:6px;
+  --serif: ui-serif, "New York", "Newsreader", Georgia, serif;
+  --sans: -apple-system, system-ui, "Inter", "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--sans); }
+body { padding-inline: 16px; padding-block: max(16px, env(safe-area-inset-top)) 48px; }
+main { max-width: 960px; margin: 0 auto; display: grid; gap: 28px; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { font: 600 15px var(--sans); letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+.brand b { color: var(--accent); }
+h1 { font: 600 clamp(28px, 5vw, 38px)/1.1 var(--serif); margin: 0; text-wrap: balance; }
+h2 { font: 600 22px/1.2 var(--serif); margin: 0; }
+h3 { font-size: 16px; margin: 0; }
+.eyebrow { font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.muted { color: var(--ink2); }
+.small { font-size: 14px; }
+.stack { display: grid; gap: 12px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spread { justify-content: space-between; }
+.card { background: var(--surface); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; align-content: start; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+button, .btn { font: 600 15px var(--sans); border-radius: var(--r); min-height: 44px; padding: 0 18px; cursor: pointer; border: 1.5px solid var(--hair); background: var(--bg); color: var(--ink); }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+button.link { border: 0; background: none; color: var(--accent); padding: 0 4px; min-height: 32px; }
+button:disabled { opacity: .4; cursor: default; }
+input, select, textarea { font: 16px var(--sans); border: 1.5px solid var(--hair); border-radius: var(--r); padding: 10px 12px; background: var(--bg); color: var(--ink); width: 100%; }
+label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; }
+.clients { display: grid; gap: 0; background: var(--surface); border-radius: var(--r); }
+.client { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px; border-bottom: 1px solid var(--hair); text-decoration: none; color: inherit; }
+.client:last-child { border-bottom: 0; }
+.client:hover { background: #EFEFED; }
+.badge { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+.ok { background: #E3F2E9; color: var(--success); }
+.warn { background: #FBEBD9; color: var(--caution); }
+.info { background: #E6ECFC; color: var(--accent); }
+.big { font: 600 28px var(--sans); font-variant-numeric: tabular-nums; }
+.code { font: 600 34px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; }
+.session { border-top: 1px solid var(--hair); padding-top: 12px; display: grid; gap: 8px; }
+.session:first-child { border-top: 0; padding-top: 0; }
+.ex { display: grid; gap: 2px; }
+.sets { font-variant-numeric: tabular-nums; }
+.reason { font-size: 14px; color: var(--ink2); }
+.err { color: var(--caution); font-size: 14px; }
+.notice { border: 2px solid var(--accent); border-radius: var(--r); padding: 14px 16px; }
+@media (max-width: 560px) { .client { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
