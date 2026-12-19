@@ -39,7 +39,7 @@ function topBar() {
   return h("header", { class: "top" },
     h("a", { href: "#", class: "brand" }, h("img", { src: "apple-touch-icon.png", alt: "" }), "Train Bot ", h("b", {}, "Coach")),
     me ? h("div", { class: "row", style: "gap:2px" }, refresh,
-      h("button", { class: "link", onclick: async () => { await db.auth.signOut(); me = null; location.hash = ""; start(); } }, "Sign out")) : null);
+      h("a", { class: "btn link", href: "#account" }, "Account")) : null);
 }
 
 // On the home screen the page runs as its own app; in a browser it's a tab.
@@ -162,13 +162,17 @@ async function loadClients() {
   const [states, sessions, open] = await Promise.all([
     db.from("shared_lift_states").select("client_id, programme, updated_at").in("client_id", ids),
     db.from("shared_sessions").select("client_id, date, payload").in("client_id", ids).order("date", { ascending: false }).limit(200),
-    db.from("suggestions").select("client_id").eq("coach_id", me.id).eq("status", "proposed"),
+    db.from("suggestions").select("client_id, status, responded_at").eq("coach_id", me.id)
+      .or(`status.eq.proposed,responded_at.gte."${new Date(Date.now() - 30 * 86400000).toISOString()}"`),
   ]);
   return conns.map((c) => {
     const st = (states.data || []).find((s) => s.client_id === c.client_id);
     const last = (sessions.data || []).find((s) => s.client_id === c.client_id);
+    const mine = (open.data || []).filter((s) => s.client_id === c.client_id);
+    const seen = Number(store(`tb.seen.${c.client_id}`) || 0);
     return { ...c, name: c.client?.display_name || "Client", programme: st?.programme, lastSession: last,
-             openSuggestions: (open.data || []).filter((s) => s.client_id === c.client_id).length };
+             openSuggestions: mine.filter((s) => s.status === "proposed").length,
+             answered: mine.filter((s) => (s.status === "accepted" || s.status === "declined") && new Date(s.responded_at) > seen).length };
   });
 }
 
@@ -210,6 +214,7 @@ async function clientsScreen() {
       h("div", {}, h("h3", {}, c.name), h("div", { class: "muted small" },
         [c.programme, c.lastSession ? `Last session ${ago(c.lastSession.date)}` : null].filter(Boolean).join(" · ") || "Nothing shared yet")),
       h("div", { class: "row" },
+        c.answered ? h("span", { class: "badge ok" }, `Answered your suggestion${c.answered > 1 ? "s" : ""}`) : null,
         c.openSuggestions ? h("span", { class: "badge info" }, `${c.openSuggestions} suggestion${c.openSuggestions > 1 ? "s" : ""} waiting`) : null,
         a ? h("span", { class: `badge ${a.cls}` }, a.text) : null));
   })) : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "No clients yet. Create an invite code and send it to someone you coach."));
@@ -217,7 +222,25 @@ async function clientsScreen() {
   show(topBar(), h("section", { class: "stack" },
     h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn),
     seg([["clients", "Clients"], ["roster", "Roster"]], "clients", (v) => { if (v === "roster") location.hash = "#roster"; }),
-    inviteBox, list, installTip()));
+    inviteBox, list, await openInvites(), installTip()));
+}
+
+/// Codes not used yet, with the option to cancel one (say, sent to the wrong person).
+async function openInvites() {
+  const { data } = await db.from("invites").select("code, expires_at").eq("coach_id", me.id).is("used_at", null)
+    .gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
+  if (!data?.length) return null;
+  return h("div", { class: "card" }, h("h2", {}, "Codes not used yet"),
+    data.map((i) => {
+      const row = h("div", { class: "row spread session" },
+        h("div", {}, h("b", { class: "sets" }, `${i.code.slice(0, 4)} ${i.code.slice(4)}`), " ",
+          h("span", { class: "muted small" }, `works until ${day(i.expires_at)}`)),
+        h("button", { class: "link", onclick: async () => {
+          const { error } = await db.rpc("cancel_invite", { invite_code: i.code });
+          if (error) row.append(h("p", { class: "err" }, error.message)); else row.remove();
+        } }, "Cancel"));
+      return row;
+    }));
 }
 
 async function copy(text, button) {
@@ -245,7 +268,7 @@ async function clientScreen(clientId, tab = "overview", lift) {
   const [conn, states, sessions, suggestions] = await Promise.all([
     db.from("connections").select("id, share_progress, share_sessions, created_at, client:profiles!connections_client_id_fkey(display_name)")
       .eq("coach_id", me.id).eq("client_id", clientId).eq("status", "active").maybeSingle(),
-    db.from("shared_lift_states").select("programme, payload, updated_at").eq("client_id", clientId).maybeSingle(),
+    db.from("shared_lift_states").select("programme, payload, plan, updated_at").eq("client_id", clientId).maybeSingle(),
     db.from("shared_sessions").select("id, date, payload").eq("client_id", clientId).gte("date", since).order("date", { ascending: false }).limit(500),
     db.from("suggestions").select("*").eq("client_id", clientId).eq("coach_id", me.id).order("created_at", { ascending: false }).limit(100),
   ]);
@@ -304,17 +327,20 @@ async function clientScreen(clientId, tab = "overview", lift) {
       s.result ? h("div", { class: "reason" }, s.result) : null))) : null;
 
   const name = c.client?.display_name || "Client";
-  const trendData = { clientId, c, lifts, sessions: prepare(sessions.data), suggestions: suggestions.data || [] };
+  const plan = states.data?.plan || null;
+  const trendData = { clientId, c, lifts, plan, sessions: prepare(sessions.data), suggestions: suggestions.data || [] };
+  store(`tb.seen.${clientId}`, String(Date.now()));
   const render = () => {
     if (tab === "lift") return show(topBar(), h("section", { class: "stack" }, liftView(trendData, lift, render)));
     const body = tab === "trends" ? trendsView(trendData, render)
       : tab === "sessions" ? [sessionList]
-      : [c.share_sessions ? weekFacts(trendData.sessions, name) : null, h("h2", {}, "Lifts"), liftCards, form,
-         sugList ? h("h2", {}, "Suggestions") : null, sugList];
+      : [c.share_sessions ? weekFacts(trendData.sessions, name, plan) : null, plan ? nextWorkoutCard(plan) : null,
+         h("h2", {}, "Lifts"), liftCards, form, sugList ? h("h2", {}, "Suggestions") : null, sugList, endCoaching(c, name)];
     show(topBar(), h("section", { class: "stack" },
       h("a", { href: "#", class: "back" }, "‹ Clients"),
       h("div", {}, h("h1", {}, name),
-        h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme, `connected ${ago(c.created_at)}`,
+        h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme,
+          plan ? `${plan.programmeDaysPerWeek} days a week` : null, `connected ${ago(c.created_at)}`,
           states.data?.updated_at ? `last update ${ago(states.data.updated_at)}` : null].filter(Boolean).join(" · "))),
       seg([["overview", "Overview"], ["trends", "Trends"], ["sessions", "Sessions"]], tab,
         (v) => { location.hash = `#client/${clientId}${v === "overview" ? "" : "/" + v}`; }),
@@ -324,11 +350,76 @@ async function clientScreen(clientId, tab = "overview", lift) {
   render();
 }
 
+/// The coach stops coaching this client, after a confirmation on the page.
+function endCoaching(c, name) {
+  const box = h("div", { class: "stack" });
+  const ask = () => box.replaceChildren(h("div", { class: "notice stack" },
+    h("b", {}, `Stop coaching ${name}?`),
+    h("p", { class: "small", style: "margin:0" }, `You lose access to ${name}'s training straight away and any waiting suggestions are withdrawn. ${name}'s training in Train Bot carries on as before. To coach them again, send a new invite.`),
+    h("div", { class: "row" },
+      h("button", { class: "primary", onclick: async (e) => {
+        e.target.disabled = true;
+        const { error } = await db.rpc("end_coaching", { connection: c.id });
+        if (error) { box.append(h("p", { class: "err" }, error.message)); e.target.disabled = false; return; }
+        location.hash = "";
+      } }, "Stop coaching"),
+      h("button", { onclick: reset }, "Keep coaching"))));
+  const reset = () => box.replaceChildren(h("div", {}, h("button", { class: "link", style: "padding:0", onclick: ask }, `Stop coaching ${name}`)));
+  reset();
+  return box;
+}
+
+// ---- account ----
+async function accountScreen() {
+  const { data: { user } } = await db.auth.getUser();
+  const status = (el) => h("p", { class: "small muted", style: "margin:0" }, el);
+  const name = h("input", { value: me.name || "", maxlength: 80, required: true, autocomplete: "name" });
+  const nameNote = status("");
+  const password = h("input", { type: "password", minlength: 8, required: true, autocomplete: "new-password", placeholder: "At least 8 characters" });
+  const passNote = status("");
+  const confirmText = h("input", { autocomplete: "off", autocapitalize: "characters", placeholder: "DELETE" });
+  const delNote = h("p", { class: "err" });
+  show(topBar(), h("section", { class: "stack", style: "max-width:520px" },
+    h("a", { href: "#", class: "back" }, "‹ Clients"),
+    h("h1", {}, "Account"),
+    h("p", { class: "muted", style: "margin:0" }, `Signed in as ${user?.email || "—"}`),
+    h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await db.rpc("become_coach", { name: name.value });
+      if (error) { nameNote.textContent = error.message; return; }
+      me.name = name.value.trim(); nameNote.textContent = "Saved. Clients see the new name next time they open Train Bot.";
+    } }, h("h2", {}, "Your name"), h("label", {}, "Clients see this in Train Bot", name),
+      h("div", {}, h("button", { class: "primary", type: "submit" }, "Save name")), nameNote),
+    h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault();
+      const { error } = await db.auth.updateUser({ password: password.value });
+      passNote.textContent = error ? error.message : "Password changed.";
+      if (!error) password.value = "";
+    } }, h("h2", {}, "Change password"), h("label", {}, "New password", password),
+      h("div", {}, h("button", { type: "submit" }, "Change password")), passNote),
+    h("div", { class: "card" }, h("h2", {}, "Sign out"),
+      h("p", { class: "muted small", style: "margin:0" }, "Your clients stay connected. Sign in again with your email and password."),
+      h("div", {}, h("button", { onclick: async () => { await db.auth.signOut(); me = null; location.hash = ""; start(); } }, "Sign out"))),
+    h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault();
+      if (confirmText.value.trim().toUpperCase() !== "DELETE") { delNote.textContent = "Type DELETE to confirm."; return; }
+      const { error } = await db.rpc("delete_my_account");
+      if (error) { delNote.textContent = error.message; return; }
+      await db.auth.signOut().catch(() => {});
+      me = null; location.hash = "";
+      start("Your account and everything in it has been deleted.");
+    } }, h("h2", {}, "Delete account"),
+      h("p", { class: "small", style: "margin:0" }, "This deletes your coach account, your invite codes and your suggestions, and disconnects every client. Their training in Train Bot carries on; they see that coaching ended. It can't be undone."),
+      h("label", {}, "Type DELETE to confirm", confirmText),
+      h("div", {}, h("button", { class: "danger", type: "submit" }, "Delete my account")), delNote)));
+}
+
 // ---- routing ----
 async function route() {
   const m = location.hash.match(/^#client\/([0-9a-f-]{36})(?:\/(trends|sessions|lift)(?:\/([A-Za-z]{1,40}))?)?$/i);
   if (m) await clientScreen(m[1], m[2] === "lift" && !m[3] ? "trends" : m[2] || "overview", m[3]);
   else if (location.hash === "#roster") await rosterScreen();
+  else if (location.hash === "#account") await accountScreen();
   else await clientsScreen();
 }
 

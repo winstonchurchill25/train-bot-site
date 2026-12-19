@@ -71,6 +71,21 @@ function liftsByUse(sessions) {
   }
   return [...count.keys()].sort((a, b) => count.get(b) - count.get(a)).map((lift) => ({ lift, name: names.get(lift), n: count.get(lift) }));
 }
+/// Sessions done against the plan, over full weeks since the client's first shared session
+/// (the week in progress isn't over, so it isn't counted).
+function againstPlan(sessions, starts, days) {
+  if (!days || !sessions.length) return null;
+  const firstWeek = mondayOf(sessions[0].date), thisWeek = mondayOf(new Date());
+  let done = 0, planned = 0;
+  starts.forEach((st, i) => {
+    if (st < firstWeek || st >= thisWeek) return;
+    done += sessions.filter((s) => weekIndex(s.date, starts) === i).length;
+    planned += days;
+  });
+  return planned ? { done, planned } : null;
+}
+const planDays = (plan) => plan?.programmeDaysPerWeek || null;
+
 const first = (v) => v.find((x) => x != null);
 const last = (v) => [...v].reverse().find((x) => x != null);
 
@@ -254,14 +269,15 @@ function liftStatus(sessions, lift, liftState, weekly) {
 }
 
 /// Plain facts about this week, from the shared sessions only.
-function weekFacts(sessions, name) {
+function weekFacts(sessions, name, plan) {
   const monday = mondayOf(new Date()), lastMonday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7);
   const thisWeek = sessions.filter((s) => s.date >= monday), lastWeek = sessions.filter((s) => s.date >= lastMonday && s.date < monday);
   const facts = [];
   const days = thisWeek.map((s) => s.date.toLocaleDateString("en-GB", { weekday: "short" }));
+  const target = planDays(plan), of = target ? ` of ${target}` : "";
   facts.push(thisWeek.length
-    ? { icon: "✓", cls: "ok", bold: `${thisWeek.length} session${thisWeek.length > 1 ? "s" : ""}`, rest: ` this week (${days.join(", ")}). ${lastWeek.length} last week.` }
-    : { icon: "!", cls: "warn", bold: "No sessions yet this week.", rest: ` ${lastWeek.length} last week.` });
+    ? { icon: "✓", cls: "ok", bold: `${thisWeek.length}${of} session${(target || thisWeek.length) > 1 ? "s" : ""}`, rest: ` this week (${days.join(", ")}). ${lastWeek.length}${of} last week.` }
+    : { icon: "!", cls: "warn", bold: "No sessions yet this week.", rest: ` ${lastWeek.length}${of} last week.` });
   // One line per lift and kind: its best-yet, its latest change down, missed reps, harder at the same load.
   const before = sessions.filter((x) => x.date < monday);
   for (const { lift } of liftsByUse(thisWeek)) {
@@ -288,6 +304,28 @@ function weekFacts(sessions, name) {
     h("span", { class: "src" }, `Worked out from ${name}'s shared sessions using Train Bot's rules. No advice added.`));
 }
 
+/// What the client's phone will give them next time they train.
+function nextWorkoutCard(plan) {
+  const w = plan.next;
+  if (!w) return null;
+  const kgs = (x) => `${Number(x).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`;
+  const setsText = (sets) => {
+    const groups = [];
+    for (const s of sets) {
+      const g = groups[groups.length - 1], label = `${s.reps}${s.amrap ? "+" : ""}`;
+      if (g && g.w === s.weightKg && g.label === label) g.n++; else groups.push({ w: s.weightKg, label, n: 1 });
+    }
+    return groups.map((g) => `${g.n}×${g.label} @ ${kgs(g.w)} kg`).join(", ");
+  };
+  return h("div", { class: "card next" },
+    h("div", { class: "row spread" }, h("h2", {}, "Next workout"), h("span", { class: "muted small" }, w.isTestDay ? "test day" : w.name)),
+    (w.exercises || []).map((ex) => h("div", { class: "ex" },
+      h("div", {}, h("b", {}, ex.name), ex.label ? h("div", { class: "muted small" }, ex.label) : null),
+      h("div", { class: "sets small", style: "text-align:right" }, ex.isTest || !ex.sets.length ? "Finds the weight on the day" : setsText(ex.sets)))),
+    (w.notes || []).length ? h("div", { class: "muted small" }, w.notes.join(" ")) : null,
+    h("span", { class: "src" }, "As planned on the client's phone at their last sync. A suggestion you send changes it once they accept."));
+}
+
 // ---- one client: Trends tab ----
 function trendsView(d, rerender) {
   if (!d.c.share_sessions) return [h("p", { class: "muted" }, "This client isn't sharing sessions, so there are no trends to show.")];
@@ -309,7 +347,11 @@ function trendsView(d, rerender) {
   const ups = changes.filter((e) => e.changeKind === "increase").length;
   const rpes = inPeriod.flatMap((s) => (s.exercises || []).map((e) => topSet(e)?.rpe)).filter((r) => r != null);
   const tiles = h("div", { class: "tiles" },
-    tile("Sessions", String(inPeriod.length), null, `${num(inPeriod.length / weeks)} a week on average`),
+    (() => {
+      const vs = againstPlan(inPeriod, starts, planDays(d.plan));
+      return vs ? tile("Sessions", String(vs.done), `of ${vs.planned}`, `${Math.round((vs.done / vs.planned) * 100)}% of planned, full weeks`)
+        : tile("Sessions", String(inPeriod.length), null, `${num(inPeriod.length / weeks)} a week on average`);
+    })(),
     first(hv) && last(hv) ? tile(`${LIFT_SHORT[headline] || nameOf(headline)} est. max`, `${last(hv) - first(hv) >= 0 ? "+" : "−"}${num(Math.abs(last(hv) - first(hv)), 0)}`, "kg", `${num(first(hv), 0)} → ${num(last(hv), 0)} kg`) : tile("Est. max", "–"),
     tile("Top-set RPE", rpes.length ? num(rpes.reduce((a, b) => a + b, 0) / rpes.length) : "–", null, rpes.length ? "average, all lifts" : "none logged"),
     tile("Weight changes", String(changes.length), null, `${ups} up · ${changes.length - ups} down`));
@@ -359,11 +401,12 @@ function trendsView(d, rerender) {
     legend(keys.map((k) => ({ name: k.name, colour: k.colour }))),
     h("span", { class: "src" }, "Working sets only, weight × reps."));
 
-  return [pick, tiles, indexCard, h("h2", {}, "Lifts"), liftList, volCard, consistencyCard(inPeriod, starts)];
+  return [pick, tiles, indexCard, h("h2", {}, "Lifts"), liftList, volCard, consistencyCard(inPeriod, starts, planDays(d.plan))];
 }
 
-function consistencyCard(sessions, starts) {
-  const today = new Date(), cal = h("div", { class: "cal" }, h("span"), ["M", "T", "W", "T", "F", "S", "S"].map((x) => h("span", { class: "h" }, x)));
+function consistencyCard(sessions, starts, days) {
+  const today = new Date(), thisWeek = mondayOf(today), firstWeek = sessions.length ? mondayOf(sessions[0].date) : null;
+  const cal = h("div", { class: "cal" }, h("span"), ["M", "T", "W", "T", "F", "S", "S"].map((x) => h("span", { class: "h" }, x)), h("span", { class: "h" }, days ? "Done" : ""));
   for (const st of starts) {
     cal.append(h("span", {}, shortDate(st)));
     for (let k = 0; k < 7; k++) {
@@ -372,6 +415,10 @@ function consistencyCard(sessions, starts) {
       cal.append(h("span", { class: `c${done.length ? " done" : ""}${day > today ? " future" : ""}`,
         title: `${day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}: ${done.length ? done.map((s) => s.name).join(", ") : "no session"}` }));
     }
+    // Sessions that week against the plan; short weeks in caution with the numbers, not colour alone.
+    const n = sessions.filter((s) => mondayOf(s.date).getTime() === st.getTime()).length;
+    const counted = days && firstWeek && st >= firstWeek;
+    cal.append(h("span", { class: `wk${counted && st < thisWeek && n < days ? " short" : ""}` }, counted ? `${n}/${days}` : n ? String(n) : ""));
   }
   // Longest gap between two sessions, and the days they usually train.
   const dayNo = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
@@ -385,7 +432,8 @@ function consistencyCard(sessions, starts) {
   return h("div", { class: "card" },
     h("div", { class: "row spread" }, h("h2", {}, "Consistency"), h("span", { class: "muted small" }, `${starts.length} weeks`)),
     cal,
-    h("div", { class: "ckey" }, h("span", {}, h("i", { class: "c done" }), "Trained"), h("span", {}, h("i", { class: "c" }), "No session")),
+    h("div", { class: "ckey" }, h("span", {}, h("i", { class: "c done" }), "Trained"), h("span", {}, h("i", { class: "c" }), "No session"),
+      days ? h("span", {}, `Done: sessions of the ${days} a week the programme plans`) : null),
     h("div", { class: "tiles" },
       h("div", { class: "tile in" }, h("span", { class: "eyebrow" }, "Longest gap"), h("span", { class: "v" }, String(Math.max(0, gap)), h("small", {}, "days"))),
       h("div", { class: "tile in" }, h("span", { class: "eyebrow" }, "Usual days"), h("span", { class: "v", style: "font-size:18px" }, usual.join(" ") || "–"))));
@@ -479,10 +527,11 @@ async function rosterScreen() {
     .eq("coach_id", me.id).eq("status", "active").order("created_at");
   if (error) return show(topBar(), h("p", { class: "err" }, error.message));
   const ids = conns.map((c) => c.client_id);
-  const [sessions, sugs] = ids.length ? await Promise.all([
+  const [sessions, sugs, states] = ids.length ? await Promise.all([
     db.from("shared_sessions").select("client_id, date, payload").in("client_id", ids).gte("date", since.toISOString()).order("date").limit(2000),
     db.from("suggestions").select("client_id, status, created_at").eq("coach_id", me.id).gte("created_at", since.toISOString()),
-  ]) : [{ data: [] }, { data: [] }];
+    db.from("shared_lift_states").select("client_id, plan").in("client_id", ids),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
   const lift = MAIN_LIFTS.includes(store("tb.rosterLift")) ? store("tb.rosterLift") : "squat";
   const rerender = () => rosterScreen();
 
@@ -493,7 +542,9 @@ async function rosterScreen() {
     const a = !c.share_sessions ? { text: "Not sharing sessions", cls: "plain" }
       : lastRow ? attention({ ...c, lastSession: lastRow })
       : new Date(c.created_at) > since ? { text: "No sessions yet", cls: "info" } : { text: `No session in ${PERIODS[weeks]}`, cls: "warn" };
-    return { ...c, name: c.client?.display_name || "Client", sessions: mine, flag: a, weekly: weeklyMax(mine, lift, starts) };
+    const plan = (states.data || []).find((s) => s.client_id === c.client_id)?.plan;
+    return { ...c, name: c.client?.display_name || "Client", sessions: mine, flag: a, weekly: weeklyMax(mine, lift, starts),
+             vs: againstPlan(mine, starts, planDays(plan)) };
   });
   const rank = { warn: 0, info: 1, plain: 2, ok: 3 };
   clients.sort((a, b) => rank[a.flag.cls] - rank[b.flag.cls] || a.name.localeCompare(b.name));
@@ -504,10 +555,10 @@ async function rosterScreen() {
 
   const list = clients.length ? h("div", { class: "clients" }, clients.map((c) => {
     const pts = c.weekly.filter((v) => v != null);
-    const bar = h("div", { class: "bar" }, h("i", { style: `width:${(c.sessions.length / most) * 100}%` }));
+    const bar = h("div", { class: "bar" }, h("i", { style: `width:${Math.min(100, c.vs ? (c.vs.done / c.vs.planned) * 100 : (c.sessions.length / most) * 100)}%` }));
     return h("a", { class: "client roster-row", href: `#client/${c.client_id}/trends` },
       h("div", { class: "stack", style: "gap:5px" }, h("h3", {}, c.name), pill(c.flag.text, c.flag.cls),
-        h("div", { class: "muted small" }, `${c.sessions.length} session${c.sessions.length === 1 ? "" : "s"} in ${PERIODS[weeks]}`), bar),
+        h("div", { class: "muted small" }, c.vs ? `Sessions ${c.vs.done} of ${c.vs.planned} planned` : `${c.sessions.length} session${c.sessions.length === 1 ? "" : "s"} in ${PERIODS[weeks]}`), bar),
       h("div", { class: "spark" }, pts.length >= 2
         ? [sparkline(c.weekly, cssVar(LIFT_COLOURS[lift]), `${c.name} ${liftName.toLowerCase()} estimated max ${num(pts[0], 0)} to ${num(pts[pts.length - 1], 0)} kg`),
           h("div", { class: "muted small", style: "text-align:right" }, `${num(pts[0], 0)} → ${num(pts[pts.length - 1], 0)} kg`)]
@@ -550,6 +601,6 @@ async function rosterScreen() {
       tile("Clients", String(clients.length), null, `${thisWeek} trained this week`),
       tile("Need a look", String(needLook), null, needLook ? "sorted to the top" : "nobody flagged")),
     list,
-    h("span", { class: "src" }, `Bar: sessions in ${PERIODS[weeks]}, against your busiest client. Line: ${liftName.toLowerCase()} estimated max, each client on their own scale.`),
+    h("span", { class: "src" }, `Bar: sessions done of planned over full weeks (or, for clients on an older app, against your busiest client). Line: ${liftName.toLowerCase()} estimated max, each client on their own scale.`),
     compare, sugCard));
 }
