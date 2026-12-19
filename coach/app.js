@@ -215,7 +215,9 @@ async function clientsScreen() {
   })) : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "No clients yet. Create an invite code and send it to someone you coach."));
 
   show(topBar(), h("section", { class: "stack" },
-    h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn), inviteBox, list, installTip()));
+    h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn),
+    seg([["clients", "Clients"], ["roster", "Roster"]], "clients", (v) => { if (v === "roster") location.hash = "#roster"; }),
+    inviteBox, list, installTip()));
 }
 
 async function copy(text, button) {
@@ -237,14 +239,15 @@ function setsLine(sets) {
   return groups.map((g) => `${g.n}×${g.label} @ ${kg(g.w)}`).join(", ") + (rpes.length ? ` · RPE ${rpes.join(", ")}` : "");
 }
 
-async function clientScreen(clientId) {
+async function clientScreen(clientId, tab = "overview", lift) {
   show(topBar(), h("p", { class: "muted" }, "Loading…"));
+  const since = new Date(Date.now() - 27 * 7 * 86400000).toISOString(); // six months of trends, plus the week in progress
   const [conn, states, sessions, suggestions] = await Promise.all([
     db.from("connections").select("id, share_progress, share_sessions, created_at, client:profiles!connections_client_id_fkey(display_name)")
       .eq("coach_id", me.id).eq("client_id", clientId).eq("status", "active").maybeSingle(),
     db.from("shared_lift_states").select("programme, payload, updated_at").eq("client_id", clientId).maybeSingle(),
-    db.from("shared_sessions").select("id, date, payload").eq("client_id", clientId).order("date", { ascending: false }).limit(30),
-    db.from("suggestions").select("*").eq("client_id", clientId).eq("coach_id", me.id).order("created_at", { ascending: false }).limit(30),
+    db.from("shared_sessions").select("id, date, payload").eq("client_id", clientId).gte("date", since).order("date", { ascending: false }).limit(500),
+    db.from("suggestions").select("*").eq("client_id", clientId).eq("coach_id", me.id).order("created_at", { ascending: false }).limit(100),
   ]);
   if (!conn.data) return show(topBar(), h("p", {}, "This client isn't connected to you any more. ", h("a", { href: "#" }, "Back to clients")));
   const c = conn.data;
@@ -260,7 +263,7 @@ async function clientScreen(clientId) {
     : h("p", { class: "muted" }, "No lift weights yet. They arrive after the client's next workout."))
     : h("p", { class: "muted" }, "This client isn't sharing progress.");
 
-  const sessionList = c.share_sessions ? ((sessions.data || []).length ? h("div", { class: "card" }, sessions.data.map((s) => {
+  const sessionList = c.share_sessions ? ((sessions.data || []).length ? h("div", { class: "card" }, sessions.data.slice(0, 30).map((s) => {
     const p = s.payload;
     return h("div", { class: "session" },
       h("div", { class: "row spread" }, h("h3", {}, `${p.name}${p.isTest ? " (tests)" : ""}`), h("span", { class: "muted small" }, day(s.date))),
@@ -282,7 +285,7 @@ async function clientScreen(clientId) {
       const { error } = await db.from("suggestions").insert({ connection_id: c.id, coach_id: me.id, client_id: clientId,
         kind: "setWeight", lift, tier: Number(tier), weight_kg: Number(weight.value), note: note.value.trim() || null });
       if (error) { err.textContent = error.message; return; }
-      clientScreen(clientId);
+      clientScreen(clientId, tab);
     } },
     h("h2", {}, "Suggest a weight"),
     h("p", { class: "muted small", style: "margin:0" }, "Your client sees it on their Today screen and decides. Train Bot rounds it to plates they can load and warns them about jumps over 10%."),
@@ -290,32 +293,43 @@ async function clientScreen(clientId) {
     h("div", {}, h("button", { class: "primary", type: "submit" }, "Send suggestion")), err) : null;
 
   const statusBadge = { proposed: ["Waiting", "info"], accepted: ["Accepted", "ok"], declined: ["Declined", "warn"], expired: ["Expired", "warn"], withdrawn: ["Withdrawn", "warn"] };
-  const sugList = (suggestions.data || []).length ? h("div", { class: "card" }, suggestions.data.map((s) =>
+  const sugList = (suggestions.data || []).length ? h("div", { class: "card" }, suggestions.data.slice(0, 30).map((s) =>
     h("div", { class: "session" },
       h("div", { class: "row spread" },
         h("div", {}, h("b", {}, `${(lifts.find((l) => l.lift === s.lift)?.name) || s.lift}: ${kg(s.weight_kg)}`), " ", h("span", { class: "muted small" }, day(s.created_at))),
         h("div", { class: "row" },
           h("span", { class: `badge ${statusBadge[s.status][1]}` }, statusBadge[s.status][0]),
-          s.status === "proposed" ? h("button", { class: "link", onclick: async () => { await db.rpc("withdraw_suggestion", { suggestion_id: s.id }); clientScreen(clientId); } }, "Withdraw") : null)),
+          s.status === "proposed" ? h("button", { class: "link", onclick: async () => { await db.rpc("withdraw_suggestion", { suggestion_id: s.id }); clientScreen(clientId, tab); } }, "Withdraw") : null)),
       s.note ? h("div", { class: "reason" }, `“${s.note}”`) : null,
       s.result ? h("div", { class: "reason" }, s.result) : null))) : null;
 
-  show(topBar(), h("section", { class: "stack" },
-    h("a", { href: "#", class: "back" }, "‹ Clients"),
-    h("div", {}, h("h1", {}, c.client?.display_name || "Client"),
-      h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme, `connected ${ago(c.created_at)}`,
-        states.data?.updated_at ? `last update ${ago(states.data.updated_at)}` : null].filter(Boolean).join(" · "))),
-    h("h2", {}, "Lifts"), liftCards,
-    form,
-    sugList ? h("h2", {}, "Suggestions") : null, sugList,
-    h("h2", {}, "Recent sessions"), sessionList,
-    h("p", { class: "muted small" }, "Pain reports and injuries are never shared. Where the client reported pain, you see the weights without the reason.")));
+  const name = c.client?.display_name || "Client";
+  const trendData = { clientId, c, lifts, sessions: prepare(sessions.data), suggestions: suggestions.data || [] };
+  const render = () => {
+    if (tab === "lift") return show(topBar(), h("section", { class: "stack" }, liftView(trendData, lift, render)));
+    const body = tab === "trends" ? trendsView(trendData, render)
+      : tab === "sessions" ? [sessionList]
+      : [c.share_sessions ? weekFacts(trendData.sessions, name) : null, h("h2", {}, "Lifts"), liftCards, form,
+         sugList ? h("h2", {}, "Suggestions") : null, sugList];
+    show(topBar(), h("section", { class: "stack" },
+      h("a", { href: "#", class: "back" }, "‹ Clients"),
+      h("div", {}, h("h1", {}, name),
+        h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme, `connected ${ago(c.created_at)}`,
+          states.data?.updated_at ? `last update ${ago(states.data.updated_at)}` : null].filter(Boolean).join(" · "))),
+      seg([["overview", "Overview"], ["trends", "Trends"], ["sessions", "Sessions"]], tab,
+        (v) => { location.hash = `#client/${clientId}${v === "overview" ? "" : "/" + v}`; }),
+      body,
+      h("p", { class: "muted small" }, "Pain reports and injuries are never shared. Where the client reported pain, you see the weights without the reason.")));
+  };
+  render();
 }
 
 // ---- routing ----
 async function route() {
-  const m = location.hash.match(/^#client\/([0-9a-f-]{36})$/i);
-  if (m) await clientScreen(m[1]); else await clientsScreen();
+  const m = location.hash.match(/^#client\/([0-9a-f-]{36})(?:\/(trends|sessions|lift)(?:\/([A-Za-z]{1,40}))?)?$/i);
+  if (m) await clientScreen(m[1], m[2] === "lift" && !m[3] ? "trends" : m[2] || "overview", m[3]);
+  else if (location.hash === "#roster") await rosterScreen();
+  else await clientsScreen();
 }
 
 let recovering = false;
