@@ -125,6 +125,10 @@ table.t .n { text-align: right; }
 .cal .wk.short { color: var(--caution); font-weight: 600; }
 .next .ex { grid-template-columns: 1fr auto; display: grid; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--hair); }
 .next .ex:first-of-type { border-top: 0; }
+.ahead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--ink2); }
+.ahead .low, .ahead .low b { color: var(--caution); }
+.inbox-row { align-items: flex-start; }
+.inbox-row.done { opacity: .6; }
 .ckey { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); align-items: center; }
 .ckey .c { width: 12px; height: 12px; display: inline-block; vertical-align: -2px; margin-right: 5px; border-radius: 3px; background: var(--grid); }
 .ckey .c.done { background: var(--accent); }
@@ -144,6 +148,7 @@ table.t .n { text-align: right; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="trends.js"></script>
+<script src="inbox.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

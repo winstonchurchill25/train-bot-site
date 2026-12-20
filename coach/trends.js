@@ -321,7 +321,8 @@ function nextWorkoutCard(plan) {
     h("div", { class: "row spread" }, h("h2", {}, "Next workout"), h("span", { class: "muted small" }, w.isTestDay ? "test day" : w.name)),
     (w.exercises || []).map((ex) => h("div", { class: "ex" },
       h("div", {}, h("b", {}, ex.name), ex.label ? h("div", { class: "muted small" }, ex.label) : null),
-      h("div", { class: "sets small", style: "text-align:right" }, ex.isTest || !ex.sets.length ? "Finds the weight on the day" : setsText(ex.sets)))),
+      h("div", { class: "sets small", style: "text-align:right" }, ex.isTest || !ex.sets.length ? "Finds the weight on the day" : setsText(ex.sets)),
+      aheadLine(ex))),
     (w.notes || []).length ? h("div", { class: "muted small" }, w.notes.join(" ")) : null,
     h("span", { class: "src" }, "As planned on the client's phone at their last sync. A suggestion you send changes it once they accept."));
 }
@@ -515,7 +516,7 @@ function liftView(d, lift, rerender) {
       h("span", { class: "src" }, `RPE on the top set, the last ${pts.length} times at this weight and reps.`));
   })() : null;
 
-  return [...head, chartCard, topCard, timeline, rpeCard];
+  return [...head, chartCard, nextTimeCard(d.plan, lift), topCard, timeline, rpeCard];
 }
 
 // ---- roster: every client ----
@@ -595,7 +596,7 @@ async function rosterScreen() {
 
   show(topBar(), h("section", { class: "stack" },
     h("h1", {}, "Roster"),
-    seg([["clients", "Clients"], ["roster", "Roster"]], "roster", (v) => { location.hash = v === "roster" ? "#roster" : ""; }),
+    seg([["clients", "Clients"], ["inbox", "Inbox"], ["roster", "Roster"]], "roster", (v) => { location.hash = v === "clients" ? "" : `#${v}`; }),
     chips({ 4: "4 weeks", 12: "12 weeks" }, weeks, (v) => { store("tb.period", v); rerender(); }),
     h("div", { class: "tiles" },
       tile("Clients", String(clients.length), null, `${thisWeek} trained this week`),

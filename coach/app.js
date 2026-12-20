@@ -190,8 +190,9 @@ function attention(c) {
 
 async function clientsScreen() {
   show(topBar(), h("p", { class: "muted" }, "Loading clients…"));
-  let clients;
-  try { clients = await loadClients(); } catch (e) { return show(topBar(), h("p", { class: "err" }, e.message)); }
+  let clients, inbox;
+  try { [clients, inbox] = await Promise.all([loadClients(), loadInbox().catch(() => [])]); } catch (e) { return show(topBar(), h("p", { class: "err" }, e.message)); }
+  const waiting = openCount(inbox);
   const inviteBox = h("div", { class: "stack" });
   const inviteBtn = h("button", { class: "primary", onclick: async () => {
     inviteBtn.disabled = true;
@@ -221,7 +222,7 @@ async function clientsScreen() {
 
   show(topBar(), h("section", { class: "stack" },
     h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn),
-    seg([["clients", "Clients"], ["roster", "Roster"]], "clients", (v) => { if (v === "roster") location.hash = "#roster"; }),
+    seg([["clients", "Clients"], ["inbox", `Inbox${waiting ? ` (${waiting})` : ""}`], ["roster", "Roster"]], "clients", (v) => { if (v !== "clients") location.hash = `#${v}`; }),
     inviteBox, list, await openInvites(), installTip()));
 }
 
@@ -334,7 +335,8 @@ async function clientScreen(clientId, tab = "overview", lift) {
     if (tab === "lift") return show(topBar(), h("section", { class: "stack" }, liftView(trendData, lift, render)));
     const body = tab === "trends" ? trendsView(trendData, render)
       : tab === "sessions" ? [sessionList]
-      : [c.share_sessions ? weekFacts(trendData.sessions, name, plan) : null, plan ? nextWorkoutCard(plan) : null,
+      : [headsUpCard(c.share_sessions ? trendData.sessions : [], c.share_progress ? plan : null, clientId),
+         c.share_sessions ? weekFacts(trendData.sessions, name, plan) : null, plan ? nextWorkoutCard(plan) : null,
          h("h2", {}, "Lifts"), liftCards, form, sugList ? h("h2", {}, "Suggestions") : null, sugList, endCoaching(c, name)];
     show(topBar(), h("section", { class: "stack" },
       h("a", { href: "#", class: "back" }, "‹ Clients"),
@@ -419,6 +421,7 @@ async function route() {
   const m = location.hash.match(/^#client\/([0-9a-f-]{36})(?:\/(trends|sessions|lift)(?:\/([A-Za-z]{1,40}))?)?$/i);
   if (m) await clientScreen(m[1], m[2] === "lift" && !m[3] ? "trends" : m[2] || "overview", m[3]);
   else if (location.hash === "#roster") await rosterScreen();
+  else if (location.hash === "#inbox") await inboxScreen();
   else if (location.hash === "#account") await accountScreen();
   else await clientsScreen();
 }
