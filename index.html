@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Train Bot: stop guessing what to lift</title>
-<meta name="description" content="Train Bot gives you every weight, every session, from proven strength programmes, and tells you why it changes. A personal project, in testing on iPhone.">
+<meta name="description" content="Train Bot gives you every weight, every session, from proven strength programmes. When you stall, it applies the programme's rule and tells you why. A personal project, in testing on iPhone.">
 <meta property="og:title" content="Train Bot: stop guessing what to lift">
 <meta property="og:description" content="Every weight, every session, from proven programmes. When you stall, it says what it's changing and why.">
 <meta property="og:image" content="https://trainbotapp.com/assets/share.png">
@@ -16,107 +16,140 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* Train Bot's Plan palette (train-bot-design-system v1.0, Visor theme). Light only, like the app's Plan mode. */
+/* Train Bot design system v1.0 (Visor theme). White page; cream and visor-dark bands. Light only. */
 :root {
-  --bg:#FFFFFF; --surface:#F8ECE0; --cream:#FFF8F1; --ink:#2A1A14; --ink2:#7A675C; --hair:#EBDCCD;
-  --accent:#F0471C; --link:#B8360F; --on-accent:#FFFFFF; --caution:#9A5B00; --success:#2E7D4F;
+  --bg:#FFFFFF; --cream:#FFF8F1; --surface:#F8ECE0; --ink:#2A1A14; --ink2:#6B5A50; --ink3:#8E7D72; --hair:#EBDCCD; --line:#F0E6DC;
+  --accent:#F0471C; --link:#B8360F; --caution:#9A5B00; --success:#2E7D4F;
   --visor:#17100C; --visor-ink:#FFF4EA; --visor-ink2:#B9A698; --amber:#FFB547;
   --round: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif;
   --sans: -apple-system, system-ui, "Inter", "Segoe UI", Arial, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--sans); }
-body { padding-inline: 20px; padding-block: env(safe-area-inset-top, 0px) calc(40px + env(safe-area-inset-bottom, 0px)); }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.55 var(--sans); }
+body { padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px); }
 a { color: var(--link); }
 p { margin: 0; }
 h1, h2, h3 { margin: 0; text-wrap: balance; }
-h2 { font: 900 clamp(30px, 5vw, 40px)/1.1 var(--round); }
-h3 { font-size: 19px; line-height: 1.3; }
-.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 96px; }
-.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+h2 { font: 900 clamp(30px, 4.5vw, 46px)/1.08 var(--round); letter-spacing: -0.02em; }
+h3 { font-size: 20px; line-height: 1.3; }
+.wrap { max-width: 1160px; margin: 0 auto; padding-inline: 20px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 .muted { color: var(--ink2); }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px; border-radius: 14px; font-weight: 600; text-decoration: none; }
-.btn.primary { background: var(--accent); color: var(--on-accent); }
-.btn.quiet { border: 1.5px solid var(--hair); color: var(--ink); }
-.btn.dark { background: var(--ink); color: var(--visor-ink); min-height: 52px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 26px; border-radius: 16px; font-weight: 600; font-size: 17px; text-decoration: none; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.soft { background: #F6F1EC; color: var(--ink); }
+.btn.amber { background: var(--amber); color: var(--ink); min-height: 54px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
-header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 18px 0; border-bottom: 1px solid var(--hair); }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 900 20px var(--round); }
-.brand img { width: 34px; height: 34px; border-radius: 8px; }
-header nav { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; font-size: 15px; font-weight: 500; }
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding-block: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 900 21px var(--round); }
+.brand img { width: 36px; height: 36px; border-radius: 9px; }
+header nav { display: flex; align-items: center; gap: 8px 28px; flex-wrap: wrap; font-size: 15px; font-weight: 500; }
 header nav a { color: var(--ink); text-decoration: none; }
-header nav a.join { background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 10px 16px; border-radius: 12px; }
-@media (max-width: 560px) { header nav a:not(.join) { display: none; } }
+header nav a.join { background: var(--ink); color: #fff; font-weight: 600; padding: 10px 18px; border-radius: 999px; }
+@media (max-width: 600px) { header nav a:not(.join) { display: none; } }
 
-.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; }
-.hero .copy { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-.hook { font-size: 16px; font-weight: 600; color: var(--link); }
-.hero h1 { font: 900 clamp(48px, 8vw, 88px)/0.98 var(--round); letter-spacing: -0.02em; }
-.lede { font-size: 20px; color: var(--ink2); max-width: 34em; }
-.note { font-size: 14px; color: var(--ink2); }
+.hero { background: radial-gradient(60% 70% at 78% 45%, rgba(240,71,28,.14) 0%, rgba(255,181,71,.10) 35%, rgba(255,255,255,0) 70%); }
+.hero .wrap { padding-block: 48px 96px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
+.hero .copy { flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.hook { font-size: 17px; font-weight: 600; color: var(--link); }
+.hero h1 { font: 900 clamp(52px, 8vw, 92px)/0.95 var(--round); letter-spacing: -0.03em; }
+.lede { font-size: 21px; line-height: 1.5; color: var(--ink2); max-width: 30em; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 15px; color: var(--ink2); padding-top: 4px; }
+.facts span { display: inline-flex; align-items: center; gap: 8px; }
+.note { font-size: 13px; color: var(--ink3); }
+.stack { flex: 0 0 auto; margin: 0 auto; position: relative; width: 470px; max-width: 100%; height: 640px; }
+.stack .back { position: absolute; left: 0; top: 48px; transform: rotate(-7deg); }
+.stack .front { position: absolute; right: 0; top: 0; transform: rotate(3deg); }
+@media (max-width: 560px) {
+  .stack { width: 300px; height: 600px; }
+  .stack .back { display: none; }
+  .stack .front { position: static; transform: none; }
+}
 
 /* Phones: the screen is 280 × 568, half the screenshots' 560 × 1136, so nothing is cropped or squeezed. */
-.phone { flex: 0 0 auto; width: 300px; height: 588px; padding: 10px; border-radius: 48px; background: #1B120D; box-shadow: 0 24px 48px -28px rgba(42,26,20,.55); margin: 0 auto; }
+.phone { width: 300px; height: 588px; padding: 10px; border-radius: 48px; flex: 0 0 auto;
+  background: linear-gradient(150deg, #3B322C 0%, #15100C 45%, #0C0806 100%);
+  box-shadow: 0 40px 80px -36px rgba(42,26,20,.55), 0 0 0 1px rgba(42,26,20,.12), inset 0 0 0 1.5px rgba(255,255,255,.10); }
 .phone > * { width: 280px; height: 568px; border-radius: 38px; overflow: hidden; display: block; }
-.phone img { object-fit: cover; object-position: top; }
-.screen { background: var(--cream); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.45; }
+.phone > img { object-fit: cover; object-position: top; }
+.screen { background: var(--cream); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.45; color: var(--ink); }
 .screen .title { font: 900 26px/1.1 var(--round); }
 .screen .card { background: var(--surface); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .screen .lines { border: 1.5px solid var(--hair); border-radius: 14px; }
-.screen .lines div { display: flex; justify-content: space-between; padding: 11px 12px; border-bottom: 1px solid var(--hair); }
-.screen .lines div:last-child { border-bottom: 0; }
+.screen .lines > div { display: flex; justify-content: space-between; padding: 11px 12px; border-bottom: 1px solid var(--hair); }
+.screen .lines > div:last-child { border-bottom: 0; }
 .screen .cta { margin-top: auto; height: 50px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.screen .small { font-size: 12px; color: var(--ink2); }
-.screen .eye { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
+.screen .small { font-size: 12px; color: #7A675C; }
+.screen .eye { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #7A675C; }
 .inbox-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 2px; border-bottom: 1px solid var(--hair); }
-.inbox-item:last-of-type { border-bottom: 0; }
 .inbox-item b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
 .pill.warn { background: #FBE7C8; color: var(--caution); }
 .pill.info { background: #E6EEFB; color: #1F4FA8; }
 .pill.ok { background: #DDF0E3; color: var(--success); }
+@media (max-width: 360px) { .phone { zoom: .9; } }
 
-.passion { background: var(--ink); color: var(--visor-ink); border-radius: 20px; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
-.eyes { display: flex; gap: 10px; }
-.eyes span { width: 14px; height: 14px; border-radius: 50%; background: var(--amber); }
-.passion > div:last-child { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.passion h2 { font-size: 24px; }
-.passion p { color: var(--visor-ink2); }
+.band { background: var(--cream); border-radius: 32px; padding: 56px clamp(20px, 5vw, 64px); display: flex; flex-direction: column; gap: 40px; }
+.center { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+.step { background: #fff; border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 0 rgba(42,26,20,.06); }
+.step .n { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font: 900 18px var(--round); }
+.step p { color: var(--ink2); font-size: 16px; }
 
-.section-head { display: flex; flex-direction: column; gap: 10px; }
-.section-head p { max-width: 40em; }
-.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; }
-.feature { display: flex; flex-direction: column; gap: 16px; align-items: center; }
-.feature > div:last-child { display: flex; flex-direction: column; gap: 4px; max-width: 300px; }
-.feature p { color: var(--ink2); font-size: 16px; }
+.features { padding-top: 120px; display: flex; flex-direction: column; gap: 120px; }
+.feature { display: flex; flex-wrap: wrap; align-items: center; gap: 72px; }
+.feature.flip { flex-wrap: wrap-reverse; }
+.feature .phone { margin: 0 auto; }
+.feature .text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.quote { display: flex; gap: 14px; align-items: flex-start; background: var(--cream); border-radius: 18px; padding: 18px 20px; border-left: 4px solid var(--accent); font-size: 17px; }
+.quote img { width: 34px; height: 34px; border-radius: 9px; flex: 0 0 auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips span { padding: 8px 14px; border-radius: 99px; background: var(--surface); font-size: 15px; font-weight: 500; }
+.chips span { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--hair); font-size: 15px; font-weight: 500; }
 
-.coaches { background: var(--surface); border-radius: 24px; padding: 48px clamp(20px, 4vw, 40px); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 48px; }
-.coaches .copy { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; }
-.points div { display: flex; flex-direction: column; gap: 2px; }
-.points span { color: var(--ink2); font-size: 15px; }
+.passion { max-width: 760px; margin: 0 auto; padding: 128px 20px; }
+.passion .eyes { display: flex; gap: 12px; margin-bottom: 12px; }
+.passion .eyes span { width: 14px; height: 14px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 5px var(--ink); }
+.passion h2 { font-size: clamp(28px, 4vw, 38px); }
 
-.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.ways div { border: 1.5px solid var(--hair); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
-.ways span { color: var(--ink2); font-size: 15px; }
-@media (max-width: 440px) {
-  .coaches { padding: 36px 12px; }
-  .passion { padding: 24px; }
-}
-/* Narrow phones: shrink the device frames rather than let them overflow. */
-@media (max-width: 380px) { .phone { zoom: 0.9; } }
-footer { border-top: 1px solid var(--hair); padding-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--ink2); }
+.coaches { background: var(--visor) radial-gradient(50% 60% at 85% 30%, rgba(255,181,71,.16) 0%, rgba(23,16,12,0) 70%); color: var(--visor-ink); border-radius: 32px; padding: 64px clamp(20px, 5vw, 64px); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 56px; }
+.coaches .text { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.coaches .eyebrow { color: var(--amber); }
+.coaches p { color: #C9B6A8; }
+.coaches .phone { margin: 0 auto; }
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px 28px; padding-top: 4px; }
+.points > div { display: flex; gap: 12px; align-items: flex-start; }
+.points .dot { width: 8px; height: 8px; margin-top: 9px; border-radius: 50%; background: var(--amber); flex: 0 0 auto; }
+.points b { display: block; font-size: 16px; }
+.points span:not(.dot) { color: var(--visor-ink2); font-size: 15px; }
+.coaches a.plain { color: var(--visor-ink); font-weight: 600; }
+@media (max-width: 440px) { .coaches, .band { padding-inline: 12px; } }
+
+.feedback { padding-block: 128px 96px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+.feedback .center p { max-width: 34em; }
+.ways { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+.ways > div { background: var(--cream); border-radius: 22px; padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+.ways b { font-size: 18px; }
+.ways span { color: var(--ink2); font-size: 16px; }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 40px 48px; display: flex; flex-wrap: wrap; gap: 32px 64px; justify-content: space-between; }
+footer .about { display: flex; flex-direction: column; gap: 10px; max-width: 320px; font-size: 14px; color: var(--ink3); }
+footer .about .brand { font-size: 19px; }
+footer .about .brand img { width: 30px; height: 30px; border-radius: 8px; }
+footer .cols { display: flex; flex-wrap: wrap; gap: 32px 64px; font-size: 15px; }
+footer .cols div { display: flex; flex-direction: column; gap: 10px; }
+footer .cols b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+footer .cols a { color: var(--ink); text-decoration: none; }
+footer .cols a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
-<div class="wrap">
 
+<div class="wrap">
 <header class="top">
   <a class="brand" href="./"><img src="assets/icon-192.png" alt="">Train Bot</a>
   <nav>
@@ -126,132 +159,169 @@ footer { border-top: 1px solid var(--hair); padding-top: 20px; display: flex; fl
     <a class="join" href="https://testflight.apple.com/join/bWRXu9Eg">Join the beta</a>
   </nav>
 </header>
+</div>
 
-<main class="wrap">
+<main>
 <section class="hero">
-  <div class="copy">
-    <span class="hook">Stuck on the same weight for weeks?</span>
-    <h1>Stop guessing what to lift.</h1>
-    <p class="lede">Train Bot gives you every weight, every session, from proven programmes. When you stall, it says what it's changing and why, before another wasted session.</p>
-    <div class="row">
-      <a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a>
-      <a class="btn quiet" href="#coaches">I coach lifters</a>
+  <div class="wrap">
+    <div class="copy">
+      <span class="hook">Stuck on the same weight for weeks?</span>
+      <h1>Stop guessing what to lift.</h1>
+      <p class="lede">Train Bot gives you every weight, every session, from proven programmes. When you stall, it says what it's changing and why, before another wasted session.</p>
+      <div class="row">
+        <a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a>
+        <a class="btn soft" href="#coaches">I coach lifters</a>
+      </div>
+      <div class="facts">
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>7 proven programmes</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>A reason for every change</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No ads or tracking</span>
+      </div>
+      <span class="note">iPhone only for now. Joining takes a minute through Apple's TestFlight app.</span>
     </div>
-    <p class="note">iPhone only for now. Joining takes a minute through Apple's TestFlight app.</p>
+    <div class="stack">
+      <div class="phone back"><img src="assets/session.jpg" alt="" width="280" height="568"></div>
+      <div class="phone front"><img src="assets/today.jpg" alt="Train Bot's Today screen: First, I'll find your starting weights. Two short test sessions set your StrongLifts 5×5 weights." width="280" height="568"></div>
+    </div>
   </div>
-  <div class="phone"><img src="assets/today.jpg" alt="Train Bot's Today screen: First, I'll find your starting weights. Two short test sessions set your StrongLifts 5×5 weights." width="280" height="568"></div>
 </section>
 
-<section class="passion">
+<section class="wrap">
+  <div class="band">
+    <div class="center">
+      <span class="eyebrow">When you stall</span>
+      <h2 style="max-width:20em">Each programme Train Bot runs has a rule for a stall. Train Bot applies it for you.</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n" style="background:#FBE7C8;color:#9A5B00">1</span><h3>You miss reps</h3><p>The last sets of your squat fall short. It happens to every lifter sooner or later.</p></div>
+      <div class="step"><span class="n" style="background:#FFE3D8;color:#B8360F">2</span><h3>Train Bot applies the rule</h3><p>On StrongLifts 5×5 that means repeating the weight, then taking 10% off after three missed sessions in a row.</p></div>
+      <div class="step"><span class="n" style="background:#DDF0E3;color:#2E7D4F">3</span><h3>You see what changed, and why</h3><p>One sentence after the workout, saved with the lift so you can look back.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="wrap features">
+  <div class="feature">
+    <div class="phone"><div class="screen" role="img" aria-label="Example: after a workout, Train Bot explains it lowered the squat to 75 kg after three sessions of missed reps.">
+      <span class="eye">After today's workout</span>
+      <div class="title">Squat lowered to 75 kg</div>
+      <div class="card" style="flex-direction:row;gap:10px;align-items:flex-start"><img src="assets/icon-192.png" alt="" style="width:28px;height:28px;border-radius:8px;flex:0 0 auto"><span>You missed reps three sessions running, so I've lowered your squat by 10% to build back up.</span></div>
+      <div class="lines">
+        <div><span>Back squat</span><b style="color:var(--caution)">82.5 → 75 kg</b></div>
+        <div><span>Bench press</span><b style="color:var(--success)">60 → 62.5 kg</b></div>
+        <div><span>Barbell row</span><b style="color:var(--success)">55 → 57.5 kg</b></div>
+      </div>
+      <span class="small">Each reason is saved with the lift in Progress.</span>
+      <span class="cta">Done</span>
+    </div></div>
+    <div class="text">
+      <span class="eyebrow">Every change, explained</span>
+      <h2>The reason, in one sentence.</h2>
+      <p class="muted">After each workout, Train Bot lists what it changed for next time and why. Each reason stays with the lift in Progress, so you can see how you got here.</p>
+      <div class="quote"><img src="assets/icon-192.png" alt=""><span>"You missed reps three sessions running, so I've lowered your squat by 10% to build back up."</span></div>
+    </div>
+  </div>
+
+  <div class="feature flip">
+    <div class="text">
+      <span class="eyebrow">In the gym</span>
+      <h2>Your next set, ready to load.</h2>
+      <p class="muted">The weight on the bar, the plates for each side and every set so far. Log a set with one tap.</p>
+    </div>
+    <div class="phone"><img src="assets/session.jpg" alt="A back squat set: 45 kg for 5 reps, 10 kg and 2.5 kg plates each side, and the five warm-up sets before it." width="280" height="568" loading="lazy"></div>
+  </div>
+
+  <div class="feature">
+    <div class="phone"><div class="screen" role="img" aria-label="Example: back squat working weight of 82.5 kg, up 22.5 kg in 12 weeks, with a goal of 110 kg likely between April and June.">
+      <div class="title" style="font-size:28px">Progress</div>
+      <div class="card" style="gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Back squat</b><span class="small">working weight</span></div>
+        <div style="font:900 30px var(--round);font-variant-numeric:tabular-nums">82.5 kg</div>
+        <svg viewBox="0 0 244 90" aria-hidden="true" style="display:block;width:100%;height:auto;overflow:visible"><line x1="0" y1="89" x2="244" y2="89" stroke="#EBDCCD"/><polyline points="4,80 30,74 56,69 82,62 108,57 134,50 160,46 186,40 212,38 240,30" fill="none" stroke="#F0471C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="240" cy="30" r="4" fill="#F0471C"/></svg>
+        <span class="small">+22.5 kg in 12 weeks · best estimated max 96 kg</span>
+      </div>
+      <div class="card" style="background:none;border:1.5px solid var(--hair)">
+        <span class="eye">Your goal</span>
+        <b style="font-size:16px">Squat 110 kg</b>
+        <div style="height:8px;border-radius:4px;background:var(--hair)"><div style="width:62%;height:8px;border-radius:4px;background:var(--success)"></div></div>
+        <span class="small" style="font-size:13px">Likely between April and June, if you keep training 3 days a week.</span>
+      </div>
+    </div></div>
+    <div class="text">
+      <span class="eyebrow">Progress</span>
+      <h2>See where you're heading.</h2>
+      <p class="muted">Each lift's weight over time, with every change marked. Set a goal and Train Bot gives you a likely range of dates, based on published studies of lifters at your stage.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;padding-top:6px">
+        <span style="font-size:14px;font-weight:600;color:var(--ink3)">Runs the programmes you know</span>
+        <div class="chips"><span>StrongLifts 5×5</span><span>Starting Strength</span><span>GZCLP</span><span>5/3/1</span><span>Texas Method</span><span>Madcow 5×5</span><span>nSuns</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="passion center">
   <div class="eyes" aria-hidden="true"><span></span><span></span></div>
-  <div>
-    <h2>A passion project, built by one lifter.</h2>
-    <p>I build Train Bot in my spare time because I wanted an app that explains itself. There are no ads and no tracking, and your training stays on your phone unless you share it with a coach.</p>
+  <h2>A passion project, built by one lifter.</h2>
+  <p class="muted">I build Train Bot in my spare time because I wanted an app that explains itself. There are no ads and no tracking, and your training stays on your phone unless you share it with a coach.</p>
+</section>
+
+<section id="coaches" class="wrap">
+  <div class="coaches">
+    <div class="text">
+      <span class="eyebrow">For coaches</span>
+      <h2>See the missed lift coming.</h2>
+      <p>Your clients train with Train Bot and connect with your invite code. They choose what you see. You get each client's next workout, what Train Bot will do if they hit or miss it, and who needs a look today.</p>
+      <div class="points">
+        <div><span class="dot"></span><div><b>An inbox, not a spreadsheet</b><span>Clients sorted by who needs you.</span></div></div>
+        <div><span class="dot"></span><div><b>Early signs</b><span>Effort rising, reps running out, training less.</span></div></div>
+        <div><span class="dot"></span><div><b>Suggestions they decide on</b><span>Suggest a weight. Your client accepts or declines.</span></div></div>
+        <div><span class="dot"></span><div><b>Messages on any session</b><span>With a notification when they reply.</span></div></div>
+      </div>
+      <div class="row" style="gap:16px;padding-top:8px">
+        <a class="btn amber" href="coach/">Open the coach dashboard</a>
+        <a class="plain" href="coach/about.html">How it works for coaches</a>
+      </div>
+    </div>
+    <div class="phone"><div class="screen" style="background:#fff;padding:44px 16px 18px;gap:10px" role="img" aria-label="Example coach inbox: one client is a miss away from a lower squat, one has rising effort on bench, one sent a message, one accepted a suggestion.">
+      <span class="eye">Train Bot Coach</span>
+      <div class="title" style="font-size:28px">Inbox</div>
+      <div class="inbox-item"><b>Jordan <span class="pill warn">Next miss</span></b><span>A miss next workout lowers back squat to 90 kg.</span></div>
+      <div class="inbox-item"><b>Priya <span class="pill warn">Effort rising</span></b><span>Bench top-set effort 7, 8, 9 at 52.5 kg.</span></div>
+      <div class="inbox-item"><b>Sam <span class="pill info">Message</span></b><span>"Only slept 5 hours, squat felt heavy."</span></div>
+      <div class="inbox-item" style="border-bottom:0"><b>Chris <span class="pill ok">Accepted</span></b><span>Took your 62.5 kg press suggestion.</span></div>
+      <span class="small" style="margin-top:auto;text-align:center">Example clients</span>
+    </div></div>
   </div>
 </section>
 
-<section id="how" style="display:flex;flex-direction:column;gap:40px">
-  <div class="section-head">
-    <span class="eyebrow">How it works</span>
-    <h2>Every change, explained.</h2>
-    <p class="muted">After each workout, Train Bot lists what it changed for next time and why, in one plain sentence.</p>
-  </div>
-  <div class="features">
-    <div class="feature">
-      <div class="phone"><img src="assets/session.jpg" alt="A back squat set: 45 kg for 5 reps, 10 kg and 2.5 kg plates each side, and the five warm-up sets before it." width="280" height="568" loading="lazy"></div>
-      <div><h3>Train with less thinking</h3><p>The weight, the plates for each side and every set so far. Log a set with one tap.</p></div>
-    </div>
-    <div class="feature">
-      <div class="phone"><div class="screen" role="img" aria-label="Example: after a workout, Train Bot explains it lowered the squat to 75 kg after three sessions of missed reps.">
-        <span class="eye">After today's workout</span>
-        <div class="title">Squat lowered to 75 kg</div>
-        <div class="card" style="flex-direction:row;gap:10px;align-items:flex-start"><img src="assets/icon-192.png" alt="" style="width:28px;height:28px;border-radius:8px;flex:0 0 auto"><span>You missed reps three sessions running, so I've lowered your squat by 10% to build back up.</span></div>
-        <div class="lines">
-          <div><span>Back squat</span><b style="color:var(--caution)">82.5 → 75 kg</b></div>
-          <div><span>Bench press</span><b style="color:var(--success)">60 → 62.5 kg</b></div>
-          <div><span>Barbell row</span><b style="color:var(--success)">55 → 57.5 kg</b></div>
-        </div>
-        <span class="small">Each reason is saved with the lift in Progress.</span>
-        <span class="cta">Done</span>
-      </div></div>
-      <div><h3>Hear why in one sentence</h3><p>Missed reps? Train Bot says what it changed and why: hold the weight, lower it, or switch the sets.</p></div>
-    </div>
-    <div class="feature">
-      <div class="phone"><div class="screen" role="img" aria-label="Example: back squat working weight of 82.5 kg, up 22.5 kg in 12 weeks, with a goal of 110 kg likely between April and June.">
-        <div class="title" style="font-size:28px">Progress</div>
-        <div class="card" style="gap:8px">
-          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Back squat</b><span class="small">working weight</span></div>
-          <div style="font:900 30px var(--round);font-variant-numeric:tabular-nums">82.5 kg</div>
-          <svg viewBox="0 0 244 90" aria-hidden="true" style="display:block;width:100%;height:auto;overflow:visible"><line x1="0" y1="89" x2="244" y2="89" stroke="#EBDCCD"/><polyline points="4,80 30,74 56,69 82,62 108,57 134,50 160,46 186,40 212,38 240,30" fill="none" stroke="#F0471C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="240" cy="30" r="4" fill="#F0471C"/></svg>
-          <span class="small">+22.5 kg in 12 weeks · best estimated max 96 kg</span>
-        </div>
-        <div class="card" style="background:none;border:1.5px solid var(--hair)">
-          <span class="eye">Your goal</span>
-          <b style="font-size:16px">Squat 110 kg</b>
-          <div style="height:8px;border-radius:4px;background:var(--hair)"><div style="width:62%;height:8px;border-radius:4px;background:var(--success)"></div></div>
-          <span class="small" style="font-size:13px">Likely between April and June, if you keep training 3 days a week.</span>
-        </div>
-      </div></div>
-      <div><h3>See where you're heading</h3><p>Each lift's weight over time, with every change marked, and a likely range of dates for your goal from published studies.</p></div>
-    </div>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:12px">
-    <span class="eyebrow">Programmes it runs</span>
-    <div class="chips"><span>StrongLifts 5×5</span><span>Starting Strength</span><span>GZCLP</span><span>5/3/1</span><span>Texas Method</span><span>Madcow 5×5</span><span>nSuns</span></div>
-    <p class="note" style="font-size:13px">Programme names belong to their authors. Train Bot isn't connected to or endorsed by them. The progress and weight-change screens show example data.</p>
-  </div>
-</section>
-
-<section id="coaches" class="coaches">
-  <div class="phone"><div class="screen" style="background:#fff;padding:44px 16px 18px;gap:10px" role="img" aria-label="Example coach inbox: one client is a miss away from a lower squat, one has rising effort on bench, one sent a message, one accepted a suggestion.">
-    <span class="eye">Train Bot Coach</span>
-    <div class="title" style="font-size:28px">Inbox</div>
-    <div class="inbox-item"><b>Jordan <span class="pill warn">Next miss</span></b><span>A miss next workout lowers back squat to 90 kg.</span></div>
-    <div class="inbox-item"><b>Priya <span class="pill warn">Effort rising</span></b><span>Bench top-set effort 7, 8, 9 at 52.5 kg.</span></div>
-    <div class="inbox-item"><b>Sam <span class="pill info">Message</span></b><span>"Only slept 5 hours, squat felt heavy."</span></div>
-    <div class="inbox-item"><b>Chris <span class="pill ok">Accepted</span></b><span>Took your 62.5 kg press suggestion.</span></div>
-    <span class="small" style="margin-top:auto;text-align:center">Example clients</span>
-  </div></div>
-  <div class="copy">
-    <span class="eyebrow">For coaches</span>
-    <h2>See the missed lift coming.</h2>
-    <p class="muted">Your clients train with Train Bot and connect with your invite code. They choose what you see. You get each client's next workout, what Train Bot will do if they hit or miss it, and who needs a look today.</p>
-    <div class="points">
-      <div><b>An inbox, not a spreadsheet</b><span>Clients sorted by who needs you.</span></div>
-      <div><b>Early signs</b><span>Effort rising, reps running out, training less.</span></div>
-      <div><b>Suggestions they decide on</b><span>Suggest a weight. Your client accepts or declines.</span></div>
-      <div><b>Messages on any session</b><span>Comment where it happened, with a phone notification when they reply.</span></div>
-    </div>
-    <div class="row">
-      <a class="btn dark" href="coach/">Open the coach dashboard</a>
-      <a href="coach/about.html" style="font-weight:600">How it works for coaches</a>
-    </div>
-  </div>
-</section>
-
-<section id="feedback" style="display:flex;flex-direction:column;gap:28px">
-  <div class="section-head">
+<section id="feedback" class="wrap feedback">
+  <div class="center">
     <span class="eyebrow">Help shape it</span>
     <h2>It's in testing. Tell me what's wrong.</h2>
     <p class="muted">Tester feedback shapes what I build next. A weight that looks off, a screen that confuses you, a programme you'd like added: send it all.</p>
   </div>
   <div class="ways">
-    <div><b>From the app</b><span>Take a screenshot while testing and TestFlight lets you add a note. It comes straight to me.</span></div>
-    <div><b>By email</b><span><a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>. I read every message.</span></div>
-    <div><b>Coaches</b><span>Tell me what you'd need to coach your clients through it.</span></div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F0471C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 18.5h4"/></svg><b>From the app</b><span>Take a screenshot while testing and TestFlight lets you add a note. It comes straight to me.</span></div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F0471C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg><b>By email</b><span><a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>. I read every message.</span></div>
+    <div><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F0471C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/></svg><b>Coaches</b><span>Tell me what you'd need to coach your clients through it.</span></div>
   </div>
-  <div class="row"><a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a></div>
+  <a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a>
 </section>
 </main>
 
 <footer>
-  <span>Train Bot is a personal project, in testing.</span>
-  <a href="privacy.html">Privacy</a>
-  <a href="terms.html">Terms</a>
-  <a href="coach/terms.html">Coach terms</a>
-  <a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>
+  <div class="wrap">
+    <div class="about">
+      <span class="brand"><img src="assets/icon-192.png" alt="">Train Bot</span>
+      <span>A personal project, in testing. Programme names belong to their authors; Train Bot isn't connected to them. Some screens show example data.</span>
+    </div>
+    <div class="cols">
+      <div><b>Train Bot</b><a href="https://testflight.apple.com/join/bWRXu9Eg">Join the beta</a><a href="#how">How it works</a></div>
+      <div><b>Coaches</b><a href="coach/">Dashboard</a><a href="coach/about.html">How it works</a><a href="coach/terms.html">Coach terms</a></div>
+      <div><b>Legal</b><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a></div>
+    </div>
+  </div>
 </footer>
 
-</div>
 </body>
 </html>
