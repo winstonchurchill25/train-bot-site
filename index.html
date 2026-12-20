@@ -1,9 +1,256 @@
-<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Train Bot privacy notice</title><style>:root{--bg:#fff;--ink:#111;--muted:#555;--line:#e5e5e5;--accent:#1F4FE0;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#f2f2f2;--muted:#a8a8a8;--line:#2a2a2a;--accent:#6E8EFF;color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 -apple-system,system-ui,sans-serif}
-main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
-h1{font:600 32px/1.15 ui-serif,"New York",Georgia,serif;margin:0 0 6px}
-h2{font-size:18px;margin:28px 0 6px}
-.meta{color:var(--muted);font-size:14px;margin:0 0 8px}
-ul{padding-left:20px;margin:0}li{margin:6px 0}
-a{color:var(--accent)}nav{font-size:14px;border-top:1px solid var(--line);margin-top:40px;padding-top:16px}</style><main><h1>Train Bot privacy notice</h1><p class="meta">Updated 20 December 2026</p><h2>Who makes Train Bot</h2><ul><li>This notice applies to the Train Bot app. Train Bot&#x27;s developer is responsible for your data under UK GDPR. In this notice, &quot;I&quot; and &quot;me&quot; mean the developer. Contact: <a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>.</li></ul><h2>What Train Bot keeps</h2><ul><li>Your first name if you give it, age, sex, height, body weight, training experience and days, equipment choices, any injuries or pain you report, your safety answers, and the sets, reps, weights and effort you log.</li></ul><h2>Where it&#x27;s kept</h2><ul><li>On your phone. Train Bot doesn&#x27;t send your data to me or anyone else unless you connect to a coach (below).</li><li>There are no ads, analytics or tracking, and I never sell or share your data.</li><li>When it opens, Train Bot checks a small file on its website to see whether you need to update. It sends nothing about you. Like any website, the host (GitHub) can see your phone&#x27;s internet address.</li><li>Rest timer alerts and reminders are set on your phone by iOS.</li><li>If you back up your phone to iCloud or a computer, the backup includes Train Bot&#x27;s data, under Apple&#x27;s terms.</li></ul><h2>If you connect to a coach</h2><ul><li>Only if you enter a coach&#x27;s invite code. Train Bot then sends a copy of what you choose (progress, sessions or both) and the name you enter to a server run for me by Supabase, in London. Your coach sees it while you&#x27;re connected.</li><li>Progress includes your next workout and what Train Bot will change if you hit or miss it.</li><li>Messages between you and your coach, and any note you add when you answer a suggestion, are kept on the same server. Your coach reads them, so leave out health details you don&#x27;t want to share.</li><li>Pain reports, injuries and safety answers are never sent. Where you reported pain, your coach sees the weights and that the lift is paused, but not the reason.</li><li>Your coach can turn on notifications for their own phone or computer, for example when you reply or a lift is lowered. These show your name and the lift, and pass through Apple, Google or Mozilla&#x27;s push service, encrypted so they can&#x27;t read them.</li><li>No email or Apple ID is used: the app makes a private sign-in for this phone.</li><li>Disconnect in Profile at any time, and choose to delete what you shared, including messages. Start over does both.</li></ul><h2>Health information</h2><ul><li>Injuries, pain and safety answers are health data under UK GDPR. Train Bot uses them only on your phone, only to adjust your training, and only with the consent you give before you start.</li><li>You can withdraw that consent any time: remove an injury in Profile, or use Start over to delete everything.</li></ul><h2>Files you export</h2><ul><li>An exported backup holds all your data. Once you save or share it, it goes where you choose, so keep it somewhere safe.</li></ul><h2>Feedback and crash reports</h2><ul><li>If you send me feedback by email or through TestFlight, I see what you write and any screenshot you attach. Leave out health details you don&#x27;t want to share.</li><li>If you install through TestFlight, or turn on sharing with app developers in iOS settings, Apple may send me crash reports. They don&#x27;t include your training data.</li></ul><h2>Your rights</h2><ul><li>See and export your data in Profile. Correct it in Profile. Delete it with Start over, or by deleting the app.</li><li>If you&#x27;re unhappy with how your data is handled, you can complain to the Information Commissioner&#x27;s Office at <a href="https://ico.org.uk">ico.org.uk</a>.</li></ul><h2>Age</h2><ul><li>Train Bot is for people aged 16 and over.</li></ul><h2>Changes and contact</h2><ul><li>If I change this notice, Train Bot will ask you to read and agree to it again.</li><li>Questions about your data: email <a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>.</li></ul><nav><a href="terms.html">Terms of use</a></nav></main></html>
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Train Bot: stop guessing what to lift</title>
+<meta name="description" content="Train Bot gives you every weight, every session, from proven strength programmes, and tells you why it changes. A personal project, in testing on iPhone.">
+<meta property="og:title" content="Train Bot: stop guessing what to lift">
+<meta property="og:description" content="Every weight, every session, from proven programmes. When you stall, it says what it's changing and why.">
+<meta property="og:image" content="https://trainbotapp.com/assets/share.png">
+<meta property="og:url" content="https://trainbotapp.com/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#FFF8F1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Train Bot's Plan palette (train-bot-design-system v1.0, Visor theme). Light only, like the app's Plan mode. */
+:root {
+  --bg:#FFF8F1; --surface:#F8ECE0; --ink:#2A1A14; --ink2:#7A675C; --hair:#EBDCCD;
+  --accent:#F0471C; --link:#B8360F; --on-accent:#FFFFFF; --caution:#9A5B00; --success:#2E7D4F;
+  --visor:#17100C; --visor-ink:#FFF4EA; --visor-ink2:#B9A698; --amber:#FFB547;
+  --round: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif;
+  --sans: -apple-system, system-ui, "Inter", "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--sans); }
+body { padding-inline: 20px; padding-block: env(safe-area-inset-top, 0px) calc(40px + env(safe-area-inset-bottom, 0px)); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+a { color: var(--link); }
+p { margin: 0; }
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h2 { font: 900 clamp(30px, 5vw, 40px)/1.1 var(--round); }
+h3 { font-size: 19px; line-height: 1.3; }
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 96px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.muted { color: var(--ink2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px; border-radius: 14px; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.quiet { border: 1.5px solid var(--hair); color: var(--ink); }
+.btn.dark { background: var(--ink); color: var(--visor-ink); min-height: 52px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 18px 0; border-bottom: 1px solid var(--hair); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font: 900 20px var(--round); }
+.brand img { width: 34px; height: 34px; border-radius: 8px; }
+header nav { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; font-size: 15px; font-weight: 500; }
+header nav a { color: var(--ink); text-decoration: none; }
+header nav a.join { background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 10px 16px; border-radius: 12px; }
+@media (max-width: 560px) { header nav a:not(.join) { display: none; } }
+
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 56px; }
+.hero .copy { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.hook { font-size: 16px; font-weight: 600; color: var(--link); }
+.hero h1 { font: 900 clamp(48px, 8vw, 88px)/0.98 var(--round); letter-spacing: -0.02em; }
+.lede { font-size: 20px; color: var(--ink2); max-width: 34em; }
+.note { font-size: 14px; color: var(--ink2); }
+
+/* Phones: the screen is 280 × 568, half the screenshots' 560 × 1136, so nothing is cropped or squeezed. */
+.phone { flex: 0 0 auto; width: 300px; height: 588px; padding: 10px; border-radius: 48px; background: #1B120D; box-shadow: 0 24px 48px -28px rgba(42,26,20,.55); margin: 0 auto; }
+.phone > * { width: 280px; height: 568px; border-radius: 38px; overflow: hidden; display: block; }
+.phone img { object-fit: cover; object-position: top; }
+.screen { background: var(--bg); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.45; }
+.screen .title { font: 900 26px/1.1 var(--round); }
+.screen .card { background: var(--surface); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.screen .lines { border: 1.5px solid var(--hair); border-radius: 14px; }
+.screen .lines div { display: flex; justify-content: space-between; padding: 11px 12px; border-bottom: 1px solid var(--hair); }
+.screen .lines div:last-child { border-bottom: 0; }
+.screen .cta { margin-top: auto; height: 50px; border-radius: 14px; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.screen .small { font-size: 12px; color: var(--ink2); }
+.screen .eye { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink2); }
+.inbox-item { display: flex; flex-direction: column; gap: 4px; padding: 10px 2px; border-bottom: 1px solid var(--hair); }
+.inbox-item:last-of-type { border-bottom: 0; }
+.inbox-item b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pill { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+.pill.warn { background: #FBE7C8; color: var(--caution); }
+.pill.info { background: #E6EEFB; color: #1F4FA8; }
+.pill.ok { background: #DDF0E3; color: var(--success); }
+
+.passion { background: var(--ink); color: var(--visor-ink); border-radius: 20px; padding: 32px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+.eyes { display: flex; gap: 10px; }
+.eyes span { width: 14px; height: 14px; border-radius: 50%; background: var(--amber); }
+.passion > div:last-child { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.passion h2 { font-size: 24px; }
+.passion p { color: var(--visor-ink2); }
+
+.section-head { display: flex; flex-direction: column; gap: 10px; max-width: 40em; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; }
+.feature { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.feature > div:last-child { display: flex; flex-direction: column; gap: 4px; max-width: 300px; }
+.feature p { color: var(--ink2); font-size: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { padding: 8px 14px; border-radius: 99px; background: var(--surface); font-size: 15px; font-weight: 500; }
+
+.coaches { background: var(--surface); border-radius: 24px; padding: 48px clamp(20px, 4vw, 40px); display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 48px; }
+.coaches .copy { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; }
+.points div { display: flex; flex-direction: column; gap: 2px; }
+.points span { color: var(--ink2); font-size: 15px; }
+
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ways div { border: 1.5px solid var(--hair); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ways span { color: var(--ink2); font-size: 15px; }
+@media (max-width: 440px) {
+  .coaches { padding: 36px 12px; }
+  .passion { padding: 24px; }
+}
+/* Narrow phones: shrink the device frames rather than let them overflow. */
+@media (max-width: 380px) { .phone { zoom: 0.9; } }
+footer { border-top: 1px solid var(--hair); padding-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="brand" href="./"><img src="assets/icon-192.png" alt="">Train Bot</a>
+  <nav>
+    <a href="#how">How it works</a>
+    <a href="#coaches">For coaches</a>
+    <a href="#feedback">Feedback</a>
+    <a class="join" href="https://testflight.apple.com/join/bWRXu9Eg">Join the beta</a>
+  </nav>
+</header>
+
+<main class="wrap">
+<section class="hero">
+  <div class="copy">
+    <span class="hook">Stuck on the same weight for weeks?</span>
+    <h1>Stop guessing what to lift.</h1>
+    <p class="lede">Train Bot gives you every weight, every session, from proven programmes. When you stall, it says what it's changing and why, before another wasted session.</p>
+    <div class="row">
+      <a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a>
+      <a class="btn quiet" href="#coaches">I coach lifters</a>
+    </div>
+    <p class="note">iPhone only for now. Joining takes a minute through Apple's TestFlight app.</p>
+  </div>
+  <div class="phone"><img src="assets/today.jpg" alt="Train Bot's Today screen: First, I'll find your starting weights. Two short test sessions set your StrongLifts 5×5 weights." width="280" height="568"></div>
+</section>
+
+<section class="passion">
+  <div class="eyes" aria-hidden="true"><span></span><span></span></div>
+  <div>
+    <h2>A passion project, built by one lifter.</h2>
+    <p>I build Train Bot in my spare time because I wanted an app that explains itself. There are no ads and no tracking, and your training stays on your phone.</p>
+  </div>
+</section>
+
+<section id="how" style="display:flex;flex-direction:column;gap:40px">
+  <div class="section-head">
+    <span class="eyebrow">How it works</span>
+    <h2>Every change, explained.</h2>
+    <p class="muted">Most apps change your weights without saying why. Train Bot gives you the reason for every change, in one plain sentence.</p>
+  </div>
+  <div class="features">
+    <div class="feature">
+      <div class="phone"><img src="assets/session.jpg" alt="A back squat set: 45 kg for 5 reps, 10 kg and 2.5 kg plates each side, and the five warm-up sets before it." width="280" height="568" loading="lazy"></div>
+      <div><h3>Train with less thinking</h3><p>The weight, the plates for each side and every set so far. Log a set with one tap.</p></div>
+    </div>
+    <div class="feature">
+      <div class="phone"><div class="screen" role="img" aria-label="Example: after a workout, Train Bot explains it lowered the squat to 75 kg after three sessions of missed reps.">
+        <span class="eye">After today's workout</span>
+        <div class="title">Squat lowered to 75 kg</div>
+        <div class="card" style="flex-direction:row;gap:10px;align-items:flex-start"><img src="assets/icon-192.png" alt="" style="width:28px;height:28px;border-radius:8px;flex:0 0 auto"><span>You missed reps three sessions running, so I've lowered your squat by 10% to build back up.</span></div>
+        <div class="lines">
+          <div><span>Back squat</span><b style="color:var(--caution)">82.5 → 75 kg</b></div>
+          <div><span>Bench press</span><b style="color:var(--success)">60 → 62.5 kg</b></div>
+          <div><span>Barbell row</span><b style="color:var(--success)">55 → 57.5 kg</b></div>
+        </div>
+        <span class="small">Tap any lift to see the rule behind it.</span>
+        <span class="cta">Done</span>
+      </div></div>
+      <div><h3>Hear why in one sentence</h3><p>Missed reps? Train Bot says what it changed and why: hold the weight, lower it, or switch the sets.</p></div>
+    </div>
+    <div class="feature">
+      <div class="phone"><div class="screen" role="img" aria-label="Example: back squat estimated max of 97 kg, up 22 kg in 12 weeks, with a goal of 110 kg likely between April and June.">
+        <div class="title" style="font-size:28px">Progress</div>
+        <div class="card" style="gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Back squat</b><span class="small">estimated max</span></div>
+          <div style="font:900 30px var(--round);font-variant-numeric:tabular-nums">97 kg</div>
+          <svg width="244" height="90" viewBox="0 0 244 90" aria-hidden="true"><line x1="0" y1="89" x2="244" y2="89" stroke="#EBDCCD"/><polyline points="4,80 30,74 56,69 82,62 108,57 134,50 160,46 186,40 212,38 240,30" fill="none" stroke="#F0471C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="240" cy="30" r="4" fill="#F0471C"/></svg>
+          <span class="small">+22 kg in 12 weeks</span>
+        </div>
+        <div class="card" style="background:none;border:1.5px solid var(--hair)">
+          <span class="eye">Your goal</span>
+          <b style="font-size:16px">Squat 110 kg</b>
+          <div style="height:8px;border-radius:4px;background:var(--hair)"><div style="width:62%;height:8px;border-radius:4px;background:var(--success)"></div></div>
+          <span class="small" style="font-size:13px">Likely between April and June, if you keep training 3 days a week.</span>
+        </div>
+      </div></div>
+      <div><h3>See where you're heading</h3><p>Your estimated max over time, and a realistic date for your goal based on studies of lifters like you.</p></div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <span class="eyebrow">Programmes it runs</span>
+    <div class="chips"><span>StrongLifts 5×5</span><span>Starting Strength</span><span>GZCLP</span><span>5/3/1</span><span>Texas Method</span><span>Madcow 5×5</span><span>nSuns</span></div>
+    <p class="note" style="font-size:13px">Programme names belong to their authors. Train Bot isn't connected to or endorsed by them. The progress and weight-change screens show example data.</p>
+  </div>
+</section>
+
+<section id="coaches" class="coaches">
+  <div class="phone"><div class="screen" style="background:#fff;padding:44px 16px 18px;gap:10px" role="img" aria-label="Example coach inbox: one client is a miss away from a lower squat, one has rising effort on bench, one sent a message, one accepted a suggestion.">
+    <span class="eye">Train Bot Coach</span>
+    <div class="title" style="font-size:28px">Inbox</div>
+    <div class="inbox-item"><b>Jordan <span class="pill warn">Next miss</span></b><span>A miss next workout lowers back squat to 90 kg.</span></div>
+    <div class="inbox-item"><b>Priya <span class="pill warn">Effort rising</span></b><span>Bench top-set effort 7, 8, 9 at 52.5 kg.</span></div>
+    <div class="inbox-item"><b>Sam <span class="pill info">Message</span></b><span>"Only slept 5 hours, squat felt heavy."</span></div>
+    <div class="inbox-item"><b>Chris <span class="pill ok">Accepted</span></b><span>Took your 62.5 kg press suggestion.</span></div>
+    <span class="small" style="margin-top:auto;text-align:center">Example clients</span>
+  </div></div>
+  <div class="copy">
+    <span class="eyebrow">For coaches</span>
+    <h2>See the missed lift coming.</h2>
+    <p class="muted">Your clients train with Train Bot and connect with your invite code. They choose what you see. You get each client's next workout, what Train Bot will do if they hit or miss it, and who needs a look today.</p>
+    <div class="points">
+      <div><b>An inbox, not a spreadsheet</b><span>Clients sorted by who needs you.</span></div>
+      <div><b>Early signs</b><span>Effort rising, reps running out, training less.</span></div>
+      <div><b>Suggestions they decide on</b><span>Suggest a weight. Your client accepts or declines.</span></div>
+      <div><b>Messages on any session</b><span>Comment where it happened, with a phone notification when they reply.</span></div>
+    </div>
+    <div class="row">
+      <a class="btn dark" href="coach/">Open the coach dashboard</a>
+      <a href="coach/about.html" style="font-weight:600">How it works for coaches</a>
+    </div>
+  </div>
+</section>
+
+<section id="feedback" style="display:flex;flex-direction:column;gap:28px">
+  <div class="section-head">
+    <span class="eyebrow">Help shape it</span>
+    <h2>It's in testing. Tell me what's wrong.</h2>
+    <p class="muted">Testers decide what I build next. A weight that looks off, a screen that confuses you, a programme you'd like added: send it all.</p>
+  </div>
+  <div class="ways">
+    <div><b>From the app</b><span>Take a screenshot while testing and TestFlight lets you add a note. It comes straight to me.</span></div>
+    <div><b>By email</b><span><a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>. I read every message.</span></div>
+    <div><b>Coaches</b><span>Tell me what you'd need to coach your clients through it.</span></div>
+  </div>
+  <div class="row"><a class="btn primary" href="https://testflight.apple.com/join/bWRXu9Eg">Join the TestFlight beta</a></div>
+</section>
+</main>
+
+<footer>
+  <span>Train Bot is a personal project, in testing.</span>
+  <a href="privacy.html">Privacy</a>
+  <a href="terms.html">Terms</a>
+  <a href="coach/terms.html">Coach terms</a>
+  <a href="mailto:hello@trainbotapp.com">hello@trainbotapp.com</a>
+</footer>
+
+</div>
+</body>
+</html>
