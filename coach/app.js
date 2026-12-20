@@ -99,6 +99,8 @@ function signInScreen(message, mode = "signin") {
     note,
     h("label", {}, "Email", email),
     h("label", {}, creating ? "Choose a password" : "Password", password),
+    creating ? h("p", { class: "muted small", style: "margin:0" }, "By creating an account you agree to the ",
+      h("a", { href: "terms.html" }, "coach terms and privacy notice"), ".") : null,
     go, status,
     h("div", { class: "row" },
       h("button", { class: "link", type: "button", onclick: () => signInScreen("", creating ? "signin" : "create") },
@@ -116,7 +118,8 @@ function signInScreen(message, mode = "signin") {
     h("h1", {}, creating ? "Create your coach account" : "See how your clients are training"),
     creating ? null : h("p", { class: "muted", style: "max-width:60ch;margin:0" },
       "Clients who connect share their lift weights, sessions and the reasons Train Bot changed each weight. You can suggest a new weight; they decide whether to accept."),
-    form, installTip()));
+    form, installTip(),
+    h("p", { class: "muted small" }, h("a", { href: "about.html" }, "What Train Bot Coach does"), " · ", h("a", { href: "terms.html" }, "Terms and privacy"))));
 }
 
 function newPasswordScreen() {
@@ -193,6 +196,7 @@ async function clientsScreen() {
   let clients, inbox;
   try { [clients, inbox] = await Promise.all([loadClients(), loadInbox().catch(() => [])]); } catch (e) { return show(topBar(), h("p", { class: "err" }, e.message)); }
   const waiting = openCount(inbox);
+  if (navigator.setAppBadge) (waiting ? navigator.setAppBadge(waiting) : navigator.clearAppBadge()).catch(() => {});
   const inviteBox = h("div", { class: "stack" });
   const inviteBtn = h("button", { class: "primary", onclick: async () => {
     inviteBtn.disabled = true;
@@ -218,12 +222,14 @@ async function clientsScreen() {
         c.answered ? h("span", { class: "badge ok" }, `Answered your suggestion${c.answered > 1 ? "s" : ""}`) : null,
         c.openSuggestions ? h("span", { class: "badge info" }, `${c.openSuggestions} suggestion${c.openSuggestions > 1 ? "s" : ""} waiting`) : null,
         a ? h("span", { class: `badge ${a.cls}` }, a.text) : null));
-  })) : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "No clients yet. Create an invite code and send it to someone you coach."));
+  })) : h("div", { class: "stack" },
+    h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, "No clients yet. Create an invite code and send it to someone you coach. Until then, look around with a sample client.")),
+    h("div", { class: "clients" }, demoRow()));
 
   show(topBar(), h("section", { class: "stack" },
     h("div", { class: "row spread" }, h("h1", {}, "Clients"), inviteBtn),
     seg([["clients", "Clients"], ["inbox", `Inbox${waiting ? ` (${waiting})` : ""}`], ["roster", "Roster"]], "clients", (v) => { if (v !== "clients") location.hash = `#${v}`; }),
-    inviteBox, list, await openInvites(), installTip()));
+    inviteBox, clients.length ? await pushTip() : null, list, await openInvites(), installTip()));
 }
 
 /// Codes not used yet, with the option to cancel one (say, sent to the wrong person).
@@ -266,7 +272,8 @@ function setsLine(sets) {
 async function clientScreen(clientId, tab = "overview", lift) {
   show(topBar(), h("p", { class: "muted" }, "Loading…"));
   const since = new Date(Date.now() - 27 * 7 * 86400000).toISOString(); // six months of trends, plus the week in progress
-  const [conn, states, sessions, suggestions] = await Promise.all([
+  const demo = isDemo(clientId);
+  const [conn, states, sessions, suggestions] = demo ? (() => { const d = demoData(); return [d.conn, d.states, d.sessions, d.suggestions]; })() : await Promise.all([
     db.from("connections").select("id, share_progress, share_sessions, created_at, client:profiles!connections_client_id_fkey(display_name)")
       .eq("coach_id", me.id).eq("client_id", clientId).eq("status", "active").maybeSingle(),
     db.from("shared_lift_states").select("programme, payload, plan, updated_at").eq("client_id", clientId).maybeSingle(),
@@ -276,6 +283,11 @@ async function clientScreen(clientId, tab = "overview", lift) {
   if (!conn.data) return show(topBar(), h("p", {}, "This client isn't connected to you any more. ", h("a", { href: "#" }, "Back to clients")));
   const c = conn.data;
   const lifts = states.data?.payload || [];
+  const name = c.client?.display_name || "Client";
+  const comments = demo ? demoData().comments.data.map((x) => ({ ...x, author_id: x.author_id === "coach" ? me.id : x.author_id }))
+    : ((await db.from("comments").select("*").eq("connection_id", c.id).order("created_at")).data || []);
+  if (!demo && comments.some((x) => x.author_id !== me.id && !x.read_at)) db.rpc("read_comments", { connection: c.id }).then(() => {}, () => {});
+  const thread = (kind, target) => commentThread({ comments, kind, target, connection: c.id, name, demo, onSent: () => clientScreen(clientId, tab, lift) });
 
   const liftCards = c.share_progress ? (lifts.length ? h("div", { class: "grid" }, lifts.map((l) =>
     h("div", { class: "card" },
@@ -293,7 +305,8 @@ async function clientScreen(clientId, tab = "overview", lift) {
       h("div", { class: "row spread" }, h("h3", {}, `${p.name}${p.isTest ? " (tests)" : ""}`), h("span", { class: "muted small" }, day(s.date))),
       (p.exercises || []).map((e) => h("div", { class: "ex" },
         h("div", {}, h("b", {}, e.name), " ", h("span", { class: "sets" }, setsLine(e.sets))),
-        e.changeText || e.reason ? h("div", { class: "reason" }, [e.changeText, e.reason].filter(Boolean).join(". ")) : null)));
+        e.changeText || e.reason ? h("div", { class: "reason" }, [e.changeText, e.reason].filter(Boolean).join(". ")) : null)),
+      thread("session", s.id));
   })) : h("p", { class: "muted" }, "No sessions shared yet."))
     : h("p", { class: "muted" }, "This client isn't sharing sessions.");
 
@@ -305,6 +318,7 @@ async function clientScreen(clientId, tab = "overview", lift) {
   const form = lifts.length ? h("form", { class: "card",
     onsubmit: async (e) => {
       e.preventDefault();
+      if (demo) { err.textContent = DEMO_NOTE; return; }
       const [lift, tier] = liftSel.value.split("|");
       const { error } = await db.from("suggestions").insert({ connection_id: c.id, coach_id: me.id, client_id: clientId,
         kind: "setWeight", lift, tier: Number(tier), weight_kg: Number(weight.value), note: note.value.trim() || null });
@@ -325,9 +339,9 @@ async function clientScreen(clientId, tab = "overview", lift) {
           h("span", { class: `badge ${statusBadge[s.status][1]}` }, statusBadge[s.status][0]),
           s.status === "proposed" ? h("button", { class: "link", onclick: async () => { await db.rpc("withdraw_suggestion", { suggestion_id: s.id }); clientScreen(clientId, tab); } }, "Withdraw") : null)),
       s.note ? h("div", { class: "reason" }, `“${s.note}”`) : null,
-      s.result ? h("div", { class: "reason" }, s.result) : null))) : null;
+      s.result ? h("div", { class: "reason" }, s.result) : null,
+      thread("suggestion", s.id)))) : null;
 
-  const name = c.client?.display_name || "Client";
   const plan = states.data?.plan || null;
   const trendData = { clientId, c, lifts, plan, sessions: prepare(sessions.data), suggestions: suggestions.data || [] };
   store(`tb.seen.${clientId}`, String(Date.now()));
@@ -337,9 +351,11 @@ async function clientScreen(clientId, tab = "overview", lift) {
       : tab === "sessions" ? [sessionList]
       : [headsUpCard(c.share_sessions ? trendData.sessions : [], c.share_progress ? plan : null, clientId),
          c.share_sessions ? weekFacts(trendData.sessions, name, plan) : null, plan ? nextWorkoutCard(plan) : null,
-         h("h2", {}, "Lifts"), liftCards, form, sugList ? h("h2", {}, "Suggestions") : null, sugList, endCoaching(c, name)];
+         messagesCard(thread, name),
+         h("h2", {}, "Lifts"), liftCards, form, sugList ? h("h2", {}, "Suggestions") : null, sugList, demo ? null : endCoaching(c, name)];
     show(topBar(), h("section", { class: "stack" },
       h("a", { href: "#", class: "back" }, "‹ Clients"),
+      demo ? h("div", { class: "notice small" }, "A sample client with made-up training, so you can see how everything works. It disappears once you have a real client.") : null,
       h("div", {}, h("h1", {}, name),
         h("p", { class: "muted", style: "margin:4px 0 0" }, [states.data?.programme,
           plan ? `${plan.programmeDaysPerWeek} days a week` : null, `connected ${ago(c.created_at)}`,
@@ -350,6 +366,42 @@ async function clientScreen(clientId, tab = "overview", lift) {
       h("p", { class: "muted small" }, "Pain reports and injuries are never shared. Where the client reported pain, you see the weights without the reason.")));
   };
   render();
+}
+
+// ---- comments ----
+/// Comments on one thing (a session, a suggestion, or general), with a box to add one.
+function commentThread({ comments, kind, target, connection, name, demo, onSent }) {
+  const mine = comments.filter((x) => x.target_kind === kind && (kind === "general" || x.target_id === String(target)));
+  const box = h("div", { class: "thread" });
+  const list = mine.map((x) => h("div", { class: `cmt${x.author_id === me.id ? " me" : ""}` },
+    h("div", { class: "who small" }, h("b", {}, x.author_id === me.id ? "You" : name), " · ", ago(x.created_at),
+      x.author_id !== me.id && !x.read_at ? h("span", { class: "badge info", style: "margin-left:6px" }, "New") : null),
+    h("div", {}, x.body)));
+  const open = () => {
+    const text = h("textarea", { rows: 2, maxlength: 1000, placeholder: `Write to ${name}` });
+    const err = h("p", { class: "err" });
+    const send = h("button", { class: "primary", type: "submit" }, "Send");
+    box.replaceChildren(...list, h("form", { class: "stack", style: "gap:6px", onsubmit: async (e) => {
+      e.preventDefault();
+      if (demo) { err.textContent = DEMO_NOTE; return; }
+      if (!text.value.trim()) return;
+      send.disabled = true;
+      const { error } = await db.rpc("add_comment", { connection, kind, target: kind === "general" ? null : String(target), body: text.value });
+      if (error) { err.textContent = error.message; send.disabled = false; return; }
+      onSent();
+    } }, text, h("div", { class: "row" }, send, h("button", { type: "button", class: "link", onclick: closed }, "Cancel")), err));
+    text.focus();
+  };
+  const closed = () => box.replaceChildren(...list,
+    h("button", { class: "link small", style: "padding:0;align-self:flex-start", onclick: open }, mine.length ? "Reply" : kind === "general" ? "Write a message" : "Comment"));
+  closed();
+  return box;
+}
+
+function messagesCard(thread, name) {
+  return h("div", { class: "card" }, h("h2", {}, "Messages"),
+    h("p", { class: "muted small", style: "margin:0" }, `Notes between you and ${name}. Comments on a session or a suggestion sit with it. ${name} sees them on their Today screen and can reply.`),
+    thread("general", null));
 }
 
 /// The coach stops coaching this client, after a confirmation on the page.
@@ -399,12 +451,14 @@ async function accountScreen() {
       if (!error) password.value = "";
     } }, h("h2", {}, "Change password"), h("label", {}, "New password", password),
       h("div", {}, h("button", { type: "submit" }, "Change password")), passNote),
+    await pushCard(),
     h("div", { class: "card" }, h("h2", {}, "Sign out"),
       h("p", { class: "muted small", style: "margin:0" }, "Your clients stay connected. Sign in again with your email and password."),
-      h("div", {}, h("button", { onclick: async () => { await db.auth.signOut(); me = null; location.hash = ""; start(); } }, "Sign out"))),
+      h("div", {}, h("button", { onclick: async () => { await turnOffPush().catch(() => {}); await db.auth.signOut(); me = null; location.hash = ""; start(); } }, "Sign out"))),
     h("form", { class: "card", onsubmit: async (e) => {
       e.preventDefault();
       if (confirmText.value.trim().toUpperCase() !== "DELETE") { delNote.textContent = "Type DELETE to confirm."; return; }
+      await turnOffPush().catch(() => {});
       const { error } = await db.rpc("delete_my_account");
       if (error) { delNote.textContent = error.message; return; }
       await db.auth.signOut().catch(() => {});

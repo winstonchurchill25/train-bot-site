@@ -110,13 +110,19 @@ async function loadInbox() {
     .eq("coach_id", me.id).eq("status", "active").order("created_at");
   if (error) throw error;
   const ids = conns.map((c) => c.client_id);
-  if (!ids.length) return [];
+  if (!ids.length) {
+    // No clients yet: show what the inbox does with the sample client.
+    const d = demoData();
+    return headsUp(prepare(d.sessions.data), d.states.data.plan).map((it) => ({ ...it, clientId: DEMO_ID, name: DEMO_NAME, key: `${DEMO_ID}|${it.key}` }));
+  }
   const since = new Date(Date.now() - 42 * DAY_MS).toISOString();
-  const [sessions, states, sugs] = await Promise.all([
+  const [sessions, states, sugs, unread] = await Promise.all([
     db.from("shared_sessions").select("client_id, date, payload").in("client_id", ids).gte("date", since).order("date").limit(2000),
     db.from("shared_lift_states").select("client_id, plan").in("client_id", ids),
     db.from("suggestions").select("id, client_id, lift, weight_kg, status, responded_at, result").eq("coach_id", me.id)
       .in("status", ["accepted", "declined"]).gte("responded_at", new Date(Date.now() - 30 * DAY_MS).toISOString()),
+    db.from("comments").select("id, connection_id, author_id, target_kind, body, created_at").in("connection_id", conns.map((c) => c.id))
+      .is("read_at", null).neq("author_id", me.id).order("created_at"),
   ]);
   const items = [];
   for (const c of conns) {
@@ -130,6 +136,11 @@ async function loadInbox() {
       const quiet = (Date.now() - (lastDate || new Date(c.created_at))) / DAY_MS;
       if (quiet > 7) add({ cls: "warn", kind: "No sessions", key: `quiet|${lastDate ? lastDate.getTime() : "none"}`,
         bold: lastDate ? `No session for ${Math.floor(quiet)} days.` : `No sessions since connecting ${ago(c.created_at)}.`, rest: "" });
+    }
+    for (const m of (unread.data || []).filter((x) => x.connection_id === c.id)) {
+      add({ cls: "info", kind: "Message", key: `comment|${m.id}`, bold: `“${m.body.length > 140 ? m.body.slice(0, 140) + "…" : m.body}”`,
+        rest: ` ${ago(m.created_at)}${m.target_kind === "session" ? ", on a session" : m.target_kind === "suggestion" ? ", on a suggestion" : ""}.`,
+        link: m.target_kind === "session" ? "sessions" : null });
     }
     for (const s of (sugs.data || []).filter((x) => x.client_id === id)) {
       add({ cls: s.status === "accepted" ? "ok" : "plain", kind: s.status === "accepted" ? "Accepted" : "Declined", key: `sug|${s.id}|${s.status}`,
@@ -150,7 +161,7 @@ async function inboxScreen(showDone = false) {
   const open = items.filter((i) => !marks[i.key]), done = items.filter((i) => marks[i.key]);
   const row = (it, isDone) => {
     const el = h("div", { class: `client inbox-row${isDone ? " done" : ""}` },
-      h("a", { href: it.lift ? `#client/${it.clientId}/lift/${it.lift}` : `#client/${it.clientId}`, class: "stack", style: "gap:4px;color:inherit;text-decoration:none" },
+      h("a", { href: it.lift ? `#client/${it.clientId}/lift/${it.lift}` : it.link ? `#client/${it.clientId}/${it.link}` : `#client/${it.clientId}`, class: "stack", style: "gap:4px;color:inherit;text-decoration:none" },
         h("div", { class: "row" }, h("h3", {}, it.name), pill(it.kind, it.cls)),
         h("div", { class: "small" }, h("b", {}, it.bold), it.rest)),
       h("button", { class: "link", onclick: () => { markDone(it.key, !isDone); inboxScreen(showDone); } }, isDone ? "Undo" : "Done"));
@@ -160,10 +171,11 @@ async function inboxScreen(showDone = false) {
     h("h1", {}, "Inbox"),
     seg([["clients", "Clients"], ["inbox", `Inbox${open.length ? ` (${open.length})` : ""}`], ["roster", "Roster"]], "inbox",
       (v) => { location.hash = v === "clients" ? "" : `#${v}`; }),
+    items.some((it) => isDemo(it.clientId)) ? h("div", { class: "notice small" }, "This is what your inbox looks like, using the sample client. Invite a client to fill it for real.") : null,
     open.length ? h("div", { class: "clients" }, open.map((it) => row(it, false)))
       : h("div", { class: "card" }, h("p", { class: "muted", style: "margin:0" }, items.length ? "All done. New heads-ups appear here when the numbers change." : "Nothing needs a look. Heads-ups appear here when a client's next miss would lower a weight, effort climbs, or they train less.")),
     done.length ? h("button", { class: "link", style: "align-self:flex-start;padding:0", onclick: () => inboxScreen(!showDone) },
       `${showDone ? "Hide" : "Show"} ${done.length} marked done`) : null,
     showDone && done.length ? h("div", { class: "clients" }, done.map((it) => row(it, true))) : null,
-    h("span", { class: "src" }, HEADS_UP_SOURCE + " Done marks are kept on this device.")));
+    h("span", { class: "src" }, HEADS_UP_SOURCE + " Messages are clients' unread comments; they clear when you open that client. Done marks are kept on this device.")));
 }
