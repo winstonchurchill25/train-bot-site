@@ -5,6 +5,9 @@
 const cfg = window.TRAIN_BOT_CONFIG || {};
 const app = document.getElementById("app");
 const JOIN_LINK = "https://testflight.apple.com/join/bWRXu9Eg";
+// A password-reset link lands here with "type=recovery" in the address. Note it before supabase-js reads
+// and clears the address, so start-up shows "Set a new password" instead of signing straight in.
+let recovering = /[#&?]type=recovery(&|$)/.test((location.hash || "") + "&" + (location.search || ""));
 const db = cfg.url && cfg.key ? supabase.createClient(cfg.url, cfg.key) : null;
 
 // ---- tiny DOM helper: every string goes in as text, never HTML ----
@@ -480,12 +483,12 @@ async function route() {
   else await clientsScreen();
 }
 
-let recovering = false;
-
 async function start(message) {
   if (!db) return show(h("p", { class: "err" }, "This dashboard isn't configured yet."));
   if (recovering) return newPasswordScreen();
   const { data: { session } } = await db.auth.getSession();
+  // The reset link may finish signing in while this was waiting: keep the new-password screen up.
+  if (recovering) return newPasswordScreen();
   if (!session) return signInScreen(message);
   const { data: prof } = await db.from("profiles").select("display_name, is_coach").eq("id", session.user.id).maybeSingle();
   if (!prof?.is_coach) { me = null; return becomeCoachScreen(); }
