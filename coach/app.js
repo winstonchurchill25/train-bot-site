@@ -69,7 +69,7 @@ function signInScreen(message, mode = "signin") {
   const email = h("input", { type: "email", autocomplete: "username", inputmode: "email", placeholder: "you@example.com", required: true,
     value: store("tb.email") || "" });
   const password = h("input", { type: "password", autocomplete: creating ? "new-password" : "current-password", minlength: 8, required: true,
-    placeholder: creating ? "At least 8 characters" : "" });
+    placeholder: creating ? "8+ characters, letters and numbers" : "" });
   const status = h("p", { class: "err" });
   const note = h("p", { class: "muted small", style: "margin:0" }, message || "");
   const go = h("button", { class: "primary wide-btn", type: "submit" }, creating ? "Create account" : "Sign in");
@@ -123,7 +123,7 @@ function signInScreen(message, mode = "signin") {
 }
 
 function newPasswordScreen() {
-  const password = h("input", { type: "password", autocomplete: "new-password", minlength: 8, required: true, placeholder: "At least 8 characters" });
+  const password = h("input", { type: "password", autocomplete: "new-password", minlength: 8, required: true, placeholder: "8+ characters, letters and numbers" });
   const err = h("p", { class: "err" });
   show(topBar(), h("form", { class: "stack", style: "max-width:420px",
     onsubmit: async (e) => {
@@ -429,7 +429,7 @@ async function accountScreen() {
   const status = (el) => h("p", { class: "small muted", style: "margin:0" }, el);
   const name = h("input", { value: me.name || "", maxlength: 80, required: true, autocomplete: "name" });
   const nameNote = status("");
-  const password = h("input", { type: "password", minlength: 8, required: true, autocomplete: "new-password", placeholder: "At least 8 characters" });
+  const password = h("input", { type: "password", minlength: 8, required: true, autocomplete: "new-password", placeholder: "8+ characters, letters and numbers" });
   const passNote = status("");
   const confirmText = h("input", { autocomplete: "off", autocapitalize: "characters", placeholder: "DELETE" });
   const delNote = h("p", { class: "err" });
