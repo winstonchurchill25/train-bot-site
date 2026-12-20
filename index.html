@@ -12,13 +12,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="theme-color" content="#FFF8F1">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800;900&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Train Bot's Plan palette (train-bot-design-system v1.0, Visor theme). Light only, like the app's Plan mode. */
 :root {
-  --bg:#FFF8F1; --surface:#F8ECE0; --ink:#2A1A14; --ink2:#7A675C; --hair:#EBDCCD;
+  --bg:#FFFFFF; --surface:#F8ECE0; --cream:#FFF8F1; --ink:#2A1A14; --ink2:#7A675C; --hair:#EBDCCD;
   --accent:#F0471C; --link:#B8360F; --on-accent:#FFFFFF; --caution:#9A5B00; --success:#2E7D4F;
   --visor:#17100C; --visor-ink:#FFF4EA; --visor-ink2:#B9A698; --amber:#FFB547;
   --round: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, system-ui, sans-serif;
@@ -63,7 +63,7 @@ header nav a.join { background: var(--accent); color: var(--on-accent); font-wei
 .phone { flex: 0 0 auto; width: 300px; height: 588px; padding: 10px; border-radius: 48px; background: #1B120D; box-shadow: 0 24px 48px -28px rgba(42,26,20,.55); margin: 0 auto; }
 .phone > * { width: 280px; height: 568px; border-radius: 38px; overflow: hidden; display: block; }
 .phone img { object-fit: cover; object-position: top; }
-.screen { background: var(--bg); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.45; }
+.screen { background: var(--cream); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 14px; font-size: 14px; line-height: 1.45; }
 .screen .title { font: 900 26px/1.1 var(--round); }
 .screen .card { background: var(--surface); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .screen .lines { border: 1.5px solid var(--hair); border-radius: 14px; }
@@ -87,7 +87,8 @@ header nav a.join { background: var(--accent); color: var(--on-accent); font-wei
 .passion h2 { font-size: 24px; }
 .passion p { color: var(--visor-ink2); }
 
-.section-head { display: flex; flex-direction: column; gap: 10px; max-width: 40em; }
+.section-head { display: flex; flex-direction: column; gap: 10px; }
+.section-head p { max-width: 40em; }
 .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; }
 .feature { display: flex; flex-direction: column; gap: 16px; align-items: center; }
 .feature > div:last-child { display: flex; flex-direction: column; gap: 4px; max-width: 300px; }
@@ -181,7 +182,7 @@ footer { border-top: 1px solid var(--hair); padding-top: 20px; display: flex; fl
         <div class="card" style="gap:8px">
           <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">Back squat</b><span class="small">estimated max</span></div>
           <div style="font:900 30px var(--round);font-variant-numeric:tabular-nums">97 kg</div>
-          <svg width="244" height="90" viewBox="0 0 244 90" aria-hidden="true"><line x1="0" y1="89" x2="244" y2="89" stroke="#EBDCCD"/><polyline points="4,80 30,74 56,69 82,62 108,57 134,50 160,46 186,40 212,38 240,30" fill="none" stroke="#F0471C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="240" cy="30" r="4" fill="#F0471C"/></svg>
+          <svg viewBox="0 0 244 90" aria-hidden="true" style="display:block;width:100%;height:auto;overflow:visible"><line x1="0" y1="89" x2="244" y2="89" stroke="#EBDCCD"/><polyline points="4,80 30,74 56,69 82,62 108,57 134,50 160,46 186,40 212,38 240,30" fill="none" stroke="#F0471C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="240" cy="30" r="4" fill="#F0471C"/></svg>
           <span class="small">+22 kg in 12 weeks</span>
         </div>
         <div class="card" style="background:none;border:1.5px solid var(--hair)">
